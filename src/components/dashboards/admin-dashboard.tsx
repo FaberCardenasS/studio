@@ -16,7 +16,6 @@ import {
 import {
   Avatar,
   AvatarFallback,
-  AvatarImage,
 } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -44,7 +43,7 @@ function AdminOverview() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Bienvenido, Administrador</CardTitle>
+                <CardTitle>Bienvenido</CardTitle>
                 <CardDescription>
                     Desde aquí puedes gestionar todos los aspectos de la clínica. Usa la barra lateral para navegar por las diferentes secciones.
                 </CardDescription>
@@ -156,7 +155,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
                      <div className="flex items-center gap-3">
                         <Shield className="h-10 w-10 text-primary" />
                         <div className="flex flex-col">
-                            <span className="text-lg font-semibold tracking-tight text-primary">Panel Admin</span>
+                            <span className="text-lg font-semibold tracking-tight text-primary">Panel de Control</span>
                             <span className="text-sm text-muted-foreground">Fabex Centro Medico</span>
                         </div>
                     </div>
@@ -198,7 +197,6 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
                                 </Avatar>
                                 <div className="flex flex-col items-start">
                                     <span className="font-medium">{user.fullName}</span>
-                                    <span className="text-xs text-muted-foreground">Administrador</span>
                                 </div>
                                 <ChevronDown className="ml-auto h-4 w-4" />
                             </Button>
@@ -207,9 +205,6 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
                             <DropdownMenuLabel className="font-normal">
                                 <div className="flex flex-col space-y-1">
                                     <p className="text-sm font-medium leading-none">{user.fullName}</p>
-                                    <p className="text-xs leading-none text-muted-foreground">
-                                        Administrador
-                                    </p>
                                 </div>
                             </DropdownMenuLabel>
                             <DropdownMenuSeparator />

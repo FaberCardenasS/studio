@@ -43,7 +43,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
             <HeartPulse className="h-10 w-10" />
         </div>
         <CardTitle className="text-3xl font-headline text-primary">
-          Portal del Paciente
+          Portal de Salud
         </CardTitle>
         <CardDescription className="text-lg">
           Bienvenido, {user.fullName}

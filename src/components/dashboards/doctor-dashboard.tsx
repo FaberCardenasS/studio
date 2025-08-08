@@ -43,7 +43,7 @@ export function DoctorDashboard({ user }: DoctorDashboardProps) {
             <Stethoscope className="h-10 w-10" />
         </div>
         <CardTitle className="text-3xl font-headline text-primary">
-          Panel de Doctor
+          Panel de Control
         </CardTitle>
          <CardDescription className="text-lg">
           Bienvenido, Dr. {user.fullName}
