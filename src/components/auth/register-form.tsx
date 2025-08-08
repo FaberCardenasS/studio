@@ -37,7 +37,7 @@ const formSchema = z
     email: z.string().email({
       message: "Por favor, ingresa una dirección de correo electrónico válida.",
     }),
-    phone: z.string().min(1, { message: "El teléfono es requerido." }),
+    phone: z.string().min(1, { message: "El teléfono es requerido." }).regex(/^\d+$/, { message: "El teléfono solo debe contener números." }),
     city: z.string().min(1, { message: "La ciudad es requerida." }),
     address: z.string().min(1, { message: "La dirección es requerida." }),
     password: z.string().min(8, {
@@ -171,9 +171,13 @@ export function RegisterForm() {
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
                       <Input
-                        placeholder="123-456-7890"
+                        placeholder="1234567890"
                         className="pl-10"
                         {...field}
+                        onChange={(e) => {
+                          const { value } = e.target;
+                          field.onChange(value.replace(/\D/g, ''));
+                        }}
                       />
                     </FormControl>
                   </div>
