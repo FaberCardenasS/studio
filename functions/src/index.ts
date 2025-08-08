@@ -21,7 +21,7 @@ exports.onUserDeleted = functions.firestore
     functions.logger.log(`Borrando usuario de Auth con ID: ${userId}`);
 
     try {
-      // Usa el SDK de Admin para eliminar al usuario de Firebase Authentication.
+      // Usa el SDK de Admin para eliminar al usuario de Auth.
       await admin.auth().deleteUser(userId);
       functions.logger.log(
         `Usuario ${userId} eliminado de Auth exitosamente.`
