@@ -25,17 +25,40 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose
+} from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { LogOut, Shield, LayoutDashboard, Users, Calendar, Settings, ChevronDown } from "lucide-react";
+import { LogOut, Shield, LayoutDashboard, Users, Calendar, Settings, ChevronDown, PlusCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, doc, deleteDoc } from "firebase/firestore";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CreateUserForm, EditUserForm } from "@/components/admin/user-forms";
+
 
 type AdminDashboardProps = {
   user: {
@@ -43,7 +66,7 @@ type AdminDashboardProps = {
   };
 };
 
-type UserData = {
+export type UserData = {
   id: string;
   fullName: string;
   email: string;
@@ -73,32 +96,73 @@ function AdminOverview() {
 function UsersManagement() {
     const [users, setUsers] = useState<UserData[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+    const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+    const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
     const { toast } = useToast();
 
-    useEffect(() => {
-        const fetchUsers = async () => {
-            try {
-                const usersCollectionRef = collection(db, "users");
-                const querySnapshot = await getDocs(usersCollectionRef);
-                const usersList = querySnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                })) as UserData[];
-                setUsers(usersList);
-            } catch (error) {
-                console.error("Error fetching users: ", error);
-                toast({
-                    title: "Error",
-                    description: "No se pudieron cargar los usuarios. Inténtalo de nuevo.",
-                    variant: "destructive",
-                });
-            } finally {
-                setLoading(false);
-            }
-        };
+    const fetchUsers = async () => {
+        setLoading(true);
+        try {
+            const usersCollectionRef = collection(db, "users");
+            const querySnapshot = await getDocs(usersCollectionRef);
+            const usersList = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            })) as UserData[];
+            setUsers(usersList);
+        } catch (error) {
+            console.error("Error fetching users: ", error);
+            toast({
+                title: "Error",
+                description: "No se pudieron cargar los usuarios. Inténtalo de nuevo.",
+                variant: "destructive",
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
 
+    useEffect(() => {
         fetchUsers();
     }, [toast]);
+
+    const handleEditClick = (user: UserData) => {
+        setSelectedUser(user);
+        setEditDialogOpen(true);
+    };
+
+    const handleDeleteClick = (user: UserData) => {
+        setSelectedUser(user);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!selectedUser) return;
+
+        try {
+            // Note: This only deletes the Firestore record.
+            // The Firebase Auth user still exists. For a full delete,
+            // you'd need a Cloud Function to handle deleting the auth user.
+            await deleteDoc(doc(db, "users", selectedUser.id));
+            toast({
+                title: "Usuario Eliminado",
+                description: `El usuario ${selectedUser.fullName} ha sido eliminado.`,
+            });
+            fetchUsers(); // Refresh the list
+        } catch (error) {
+            console.error("Error deleting user: ", error);
+            toast({
+                title: "Error",
+                description: "No se pudo eliminar el usuario.",
+                variant: "destructive",
+            });
+        } finally {
+            setDeleteDialogOpen(false);
+            setSelectedUser(null);
+        }
+    };
 
     const getRoleVariant = (role: UserData['role']) => {
         switch (role) {
@@ -134,47 +198,126 @@ function UsersManagement() {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Gestión de Usuarios</CardTitle>
-                <CardDescription>
-                    Aquí puedes ver y administrar a todos los usuarios registrados en la plataforma.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="border rounded-lg">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Nombre Completo</TableHead>
-                                <TableHead>Correo Electrónico</TableHead>
-                                <TableHead>Rol</TableHead>
-                                <TableHead>Teléfono</TableHead>
-                                <TableHead>Ciudad</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {users.map((user) => (
-                                <TableRow key={user.id}>
-                                    <TableCell className="font-medium">{user.fullName}</TableCell>
-                                    <TableCell>{user.email}</TableCell>
-                                    <TableCell>
-                                        <Badge variant={getRoleVariant(user.role)} className="capitalize">{user.role}</Badge>
-                                    </TableCell>
-                                    <TableCell>{user.phone}</TableCell>
-                                    <TableCell>{user.city}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-                 {users.length === 0 && !loading && (
-                    <div className="text-center py-10 text-muted-foreground">
-                        No se encontraron usuarios.
+        <>
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Gestión de Usuarios</CardTitle>
+                        <CardDescription>
+                            Aquí puedes ver, crear, editar y eliminar usuarios de la plataforma.
+                        </CardDescription>
                     </div>
-                )}
-            </CardContent>
-        </Card>
+                     <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+                        <DialogTrigger asChild>
+                             <Button>
+                                <PlusCircle className="mr-2" />
+                                Crear Usuario
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                            <DialogHeader>
+                                <DialogTitle>Crear Nuevo Usuario</DialogTitle>
+                                <DialogDescription>
+                                    Completa el formulario para registrar un nuevo usuario. La contraseña se generará automáticamente.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <CreateUserForm onSuccess={() => {
+                                setCreateDialogOpen(false);
+                                fetchUsers();
+                            }} />
+                        </DialogContent>
+                    </Dialog>
+                </CardHeader>
+                <CardContent>
+                    <div className="border rounded-lg">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Nombre Completo</TableHead>
+                                    <TableHead>Correo Electrónico</TableHead>
+                                    <TableHead>Rol</TableHead>
+                                    <TableHead>Teléfono</TableHead>
+                                    <TableHead className="text-right">Acciones</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {users.map((user) => (
+                                    <TableRow key={user.id}>
+                                        <TableCell className="font-medium">{user.fullName}</TableCell>
+                                        <TableCell>{user.email}</TableCell>
+                                        <TableCell>
+                                            <Badge variant={getRoleVariant(user.role)} className="capitalize">{user.role}</Badge>
+                                        </TableCell>
+                                        <TableCell>{user.phone}</TableCell>
+                                        <TableCell className="text-right">
+                                             <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">Abrir menú</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                                    <DropdownMenuItem onClick={() => handleEditClick(user)}>
+                                                        <Pencil className="mr-2 h-4 w-4" />
+                                                        Editar
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleDeleteClick(user)} className="text-destructive">
+                                                         <Trash2 className="mr-2 h-4 w-4" />
+                                                        Eliminar
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    {users.length === 0 && !loading && (
+                        <div className="text-center py-10 text-muted-foreground">
+                            No se encontraron usuarios.
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+            {/* Edit User Dialog */}
+            <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+                <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                        <DialogTitle>Editar Usuario</DialogTitle>
+                        <DialogDescription>
+                            Modifica la información del usuario.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {selectedUser && <EditUserForm user={selectedUser} onSuccess={() => {
+                        setEditDialogOpen(false);
+                        fetchUsers();
+                    }} />}
+                </DialogContent>
+            </Dialog>
+
+             {/* Delete User Alert Dialog */}
+            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Esta acción no se puede deshacer. Esto eliminará permanentemente al usuario
+                             <span className="font-semibold"> {selectedUser?.fullName}</span> de la base de datos de la aplicación.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive hover:bg-destructive/90">
+                            Sí, eliminar usuario
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
     )
 }
 
@@ -236,6 +379,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
   
   const getInitials = (name: string) => {
     const names = name.split(' ');
+    if (names.length === 0 || names[0] === '') return 'U';
     return names.map((n) => n[0]).join('').toUpperCase();
   }
 
