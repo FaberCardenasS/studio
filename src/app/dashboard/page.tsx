@@ -52,16 +52,14 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-lg">
-          <CardHeader>
-             <Skeleton className="h-8 w-3/4 mx-auto" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-10 w-1/2 mx-auto" />
-          </CardContent>
-        </Card>
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="flex flex-col space-y-3">
+          <Skeleton className="h-[125px] w-[250px] rounded-xl" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-[250px]" />
+            <Skeleton className="h-4 w-[200px]" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -95,5 +93,5 @@ export default function DashboardPage() {
     }
   };
 
-  return <div className="flex min-h-screen items-center justify-center bg-background p-4">{renderDashboard()}</div>;
+  return <div className="w-full">{renderDashboard()}</div>;
 }
