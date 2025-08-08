@@ -4,13 +4,30 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogOut } from "lucide-react";
+import { auth } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { toast } = useToast();
 
-  const handleLogout = () => {
-    // In a real app, you would clear the user's session/token here
-    router.push("/login");
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      toast({
+        title: "Cierre de Sesión Exitoso",
+        description: "Has cerrado sesión correctamente.",
+      });
+      router.push("/login");
+    } catch (error) {
+      console.error("Error signing out: ", error);
+      toast({
+        title: "Error",
+        description: "No se pudo cerrar la sesión. Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (

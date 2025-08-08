@@ -7,6 +7,9 @@ import { Stethoscope, User, Mail, Lock, Eye, EyeOff, Phone, MapPin, Home } from 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -52,6 +55,7 @@ export function RegisterForm() {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -66,14 +70,40 @@ export function RegisterForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // This is a mock registration. In a real app, you'd call your auth API.
-    console.log(values);
-    toast({
-      title: "Registro Exitoso",
-      description: "Tu cuenta ha sido creada.",
-    });
-    router.push("/dashboard");
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsLoading(true);
+    try {
+      const { email, password, fullName, phone, city, address } = values;
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      await setDoc(doc(db, "users", user.uid), {
+        fullName,
+        email,
+        phone,
+        city,
+        address,
+      });
+
+      toast({
+        title: "Registro Exitoso",
+        description: "Tu cuenta ha sido creada.",
+      });
+      router.push("/dashboard");
+    } catch (error: any) {
+      console.error("Error during registration:", error);
+      let errorMessage = "Ocurrió un error durante el registro.";
+      if (error.code === 'auth/email-already-in-use') {
+        errorMessage = "Este correo electrónico ya está en uso.";
+      }
+      toast({
+        title: "Error de Registro",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -251,8 +281,8 @@ export function RegisterForm() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full">
-              Crear Cuenta
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? "Creando Cuenta..." : "Crear Cuenta"}
             </Button>
           </form>
         </Form>

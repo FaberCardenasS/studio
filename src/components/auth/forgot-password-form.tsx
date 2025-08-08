@@ -5,6 +5,9 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Stethoscope, Mail, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +37,7 @@ const formSchema = z.object({
 
 export function ForgotPasswordForm() {
   const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -42,14 +46,25 @@ export function ForgotPasswordForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // This is a mock action. In a real app, you'd call your API to send a reset email.
-    console.log(values);
-    toast({
-      title: "Correo de Restablecimiento de Contraseña Enviado",
-      description: "Si existe una cuenta con ese correo electrónico, recibirás un enlace de restablecimiento en breve.",
-    });
-    form.reset();
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, values.email);
+      toast({
+        title: "Correo de Restablecimiento de Contraseña Enviado",
+        description: "Si existe una cuenta con ese correo electrónico, recibirás un enlace de restablecimiento en breve.",
+      });
+      form.reset();
+    } catch (error: any) {
+      console.error("Error sending password reset email:", error);
+      toast({
+        title: "Error",
+        description: "No se pudo enviar el correo de restablecimiento. Verifica la dirección de correo.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -87,8 +102,8 @@ export function ForgotPasswordForm() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full">
-              Enviar Enlace de Restablecimiento
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? "Enviando..." : "Enviar Enlace de Restablecimiento"}
             </Button>
           </form>
         </Form>
