@@ -157,7 +157,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
                         <Shield className="h-10 w-10 text-primary" />
                         <div className="flex flex-col">
                             <span className="text-lg font-semibold tracking-tight text-primary">Panel Admin</span>
-                            <span className="text-sm text-muted-foreground">Clínica SaludTotal</span>
+                            <span className="text-sm text-muted-foreground">Fabex Centro Medico</span>
                         </div>
                     </div>
                 </SidebarHeader>

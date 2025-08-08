@@ -12,10 +12,10 @@ export default function HomePage() {
             <Stethoscope className="h-16 w-16 text-primary" />
           </div>
           <CardTitle className="text-4xl font-headline text-primary">
-            Bienvenido a Tu Portal de Salud
+            Bienvenido a Fabex Centro Medico
           </CardTitle>
           <CardDescription className="pt-2 text-lg text-muted-foreground">
-            Tu bienestar, simplificado. Accede a tu información clínica, gestiona tus citas y toma el control de tu salud de forma segura y sencilla.
+            Tu portal de salud en Fabex Centro Medico. Accede a tu información, gestiona tus citas y toma el control de tu bienestar de forma segura y sencilla.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-8 pt-0">

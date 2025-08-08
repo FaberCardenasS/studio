@@ -3,8 +3,8 @@ import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Acceso a la Clínica',
-  description: 'Inicio de sesión y registro para tu clínica.',
+  title: 'Fabex Centro Medico',
+  description: 'Portal de acceso para Fabex Centro Medico.',
 };
 
 export default function RootLayout({

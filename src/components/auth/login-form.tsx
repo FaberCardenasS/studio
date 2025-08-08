@@ -84,7 +84,7 @@ export function LoginForm() {
         <div className="mx-auto mb-4 flex items-center justify-center">
           <Stethoscope className="h-12 w-12 text-primary" />
         </div>
-        <CardTitle className="text-2xl font-headline">Acceso a la Clínica</CardTitle>
+        <CardTitle className="text-2xl font-headline">Acceso a Fabex Centro Medico</CardTitle>
         <CardDescription>
           Inicia sesión en tu cuenta para continuar
         </CardDescription>
