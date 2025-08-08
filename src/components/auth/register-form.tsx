@@ -7,7 +7,7 @@ import { Stethoscope, User, Mail, Lock, Eye, EyeOff, Phone, MapPin, Home } from 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
@@ -85,11 +85,13 @@ export function RegisterForm() {
         address,
       });
 
+      await signOut(auth);
+
       toast({
         title: "Registro Exitoso",
-        description: "Tu cuenta ha sido creada.",
+        description: "Tu cuenta ha sido creada. Ahora puedes iniciar sesión.",
       });
-      router.push("/dashboard");
+      router.push("/login");
     } catch (error: any) {
       console.error("Error during registration:", error);
       let errorMessage = "Ocurrió un error durante el registro.";
