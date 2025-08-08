@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { Stethoscope, User, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Stethoscope, User, Mail, Lock, Eye, EyeOff, Phone, MapPin, Home } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -34,6 +34,9 @@ const formSchema = z
     email: z.string().email({
       message: "Por favor, ingresa una dirección de correo electrónico válida.",
     }),
+    phone: z.string().min(1, { message: "El teléfono es requerido." }),
+    city: z.string().min(1, { message: "La ciudad es requerida." }),
+    address: z.string().min(1, { message: "La dirección es requerida." }),
     password: z.string().min(8, {
       message: "La contraseña debe tener al menos 8 caracteres.",
     }),
@@ -55,6 +58,9 @@ export function RegisterForm() {
     defaultValues: {
       fullName: "",
       email: "",
+      phone: "",
+      city: "",
+      address: "",
       password: "",
       confirmPassword: "",
     },
@@ -116,6 +122,66 @@ export function RegisterForm() {
                       <Input
                         type="email"
                         placeholder="nombre@ejemplo.com"
+                        className="pl-10"
+                        {...field}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Teléfono</FormLabel>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <FormControl>
+                      <Input
+                        placeholder="123-456-7890"
+                        className="pl-10"
+                        {...field}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="city"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Ciudad</FormLabel>
+                  <div className="relative">
+                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <FormControl>
+                      <Input
+                        placeholder="Tu ciudad"
+                        className="pl-10"
+                        {...field}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="address"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Dirección</FormLabel>
+                  <div className="relative">
+                    <Home className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <FormControl>
+                      <Input
+                        placeholder="Tu dirección"
                         className="pl-10"
                         {...field}
                       />
