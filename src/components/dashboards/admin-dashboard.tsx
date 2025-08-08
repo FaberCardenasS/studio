@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -28,16 +28,31 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LogOut, Shield, LayoutDashboard, Users, Calendar, Settings, ChevronDown } from "lucide-react";
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { collection, getDocs } from "firebase/firestore";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type AdminDashboardProps = {
   user: {
     fullName: string;
   };
 };
+
+type UserData = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: 'administrador' | 'doctor' | 'paciente';
+  phone: string;
+  city: string;
+  address: string;
+};
+
 
 function AdminOverview() {
     return (
@@ -56,16 +71,108 @@ function AdminOverview() {
 }
 
 function UsersManagement() {
+    const [users, setUsers] = useState<UserData[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const fetchUsers = async () => {
+            try {
+                const usersCollectionRef = collection(db, "users");
+                const querySnapshot = await getDocs(usersCollectionRef);
+                const usersList = querySnapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                })) as UserData[];
+                setUsers(usersList);
+            } catch (error) {
+                console.error("Error fetching users: ", error);
+                toast({
+                    title: "Error",
+                    description: "No se pudieron cargar los usuarios. Inténtalo de nuevo.",
+                    variant: "destructive",
+                });
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchUsers();
+    }, [toast]);
+
+    const getRoleVariant = (role: UserData['role']) => {
+        switch (role) {
+            case 'administrador':
+                return 'default';
+            case 'doctor':
+                return 'secondary';
+            case 'paciente':
+            default:
+                return 'outline';
+        }
+    }
+
+    if (loading) {
+        return (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Gestión de Usuarios</CardTitle>
+                    <CardDescription>
+                        Administra pacientes, doctores y otros administradores.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <div className="space-y-4">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Gestión de Usuarios</CardTitle>
                 <CardDescription>
-                    Administra pacientes y doctores.
+                    Aquí puedes ver y administrar a todos los usuarios registrados en la plataforma.
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <p>Aquí podrás ver, crear, editar y eliminar usuarios.</p>
+                <div className="border rounded-lg">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Nombre Completo</TableHead>
+                                <TableHead>Correo Electrónico</TableHead>
+                                <TableHead>Rol</TableHead>
+                                <TableHead>Teléfono</TableHead>
+                                <TableHead>Ciudad</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {users.map((user) => (
+                                <TableRow key={user.id}>
+                                    <TableCell className="font-medium">{user.fullName}</TableCell>
+                                    <TableCell>{user.email}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={getRoleVariant(user.role)} className="capitalize">{user.role}</Badge>
+                                    </TableCell>
+                                    <TableCell>{user.phone}</TableCell>
+                                    <TableCell>{user.city}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+                 {users.length === 0 && !loading && (
+                    <div className="text-center py-10 text-muted-foreground">
+                        No se encontraron usuarios.
+                    </div>
+                )}
             </CardContent>
         </Card>
     )
