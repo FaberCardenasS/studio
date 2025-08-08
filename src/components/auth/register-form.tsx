@@ -44,6 +44,7 @@ const formSchema = z
       message: "La contraseña debe tener al menos 6 caracteres.",
     }),
     confirmPassword: z.string(),
+    role: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Las contraseñas no coinciden.",
@@ -67,13 +68,14 @@ export function RegisterForm() {
       address: "",
       password: "",
       confirmPassword: "",
+      role: "paciente",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      const { email, password, fullName, phone, city, address } = values;
+      const { email, password, fullName, phone, city, address, role } = values;
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
@@ -83,6 +85,7 @@ export function RegisterForm() {
         phone,
         city,
         address,
+        role,
       });
 
       await signOut(auth);
