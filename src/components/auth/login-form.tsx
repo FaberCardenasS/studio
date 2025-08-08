@@ -29,10 +29,10 @@ import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   email: z.string().email({
-    message: "Please enter a valid email address.",
+    message: "Por favor, ingresa una dirección de correo electrónico válida.",
   }),
   password: z.string().min(1, {
-    message: "Password is required.",
+    message: "La contraseña es requerida.",
   }),
 });
 
@@ -52,8 +52,8 @@ export function LoginForm() {
     // This is a mock login. In a real app, you'd call your auth API.
     console.log(values);
     toast({
-      title: "Login Successful",
-      description: "Redirecting to your dashboard...",
+      title: "Inicio de Sesión Exitoso",
+      description: "Redirigiendo a tu panel...",
     });
     router.push("/dashboard");
   }
@@ -64,9 +64,9 @@ export function LoginForm() {
         <div className="mx-auto mb-4 flex items-center justify-center">
           <Stethoscope className="h-12 w-12 text-primary" />
         </div>
-        <CardTitle className="text-2xl font-headline">Clinic Access</CardTitle>
+        <CardTitle className="text-2xl font-headline">Acceso a la Clínica</CardTitle>
         <CardDescription>
-          Sign in to your account to continue
+          Inicia sesión en tu cuenta para continuar
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -77,13 +77,13 @@ export function LoginForm() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Correo Electrónico</FormLabel>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="name@example.com"
+                        placeholder="nombre@ejemplo.com"
                         className="pl-10"
                         {...field}
                       />
@@ -99,12 +99,12 @@ export function LoginForm() {
               render={({ field }) => (
                 <FormItem>
                   <div className="flex justify-between items-center">
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>Contraseña</FormLabel>
                     <Link
                       href="/forgot-password"
                       className="text-sm font-medium text-primary hover:underline"
                     >
-                      Forgot password?
+                      ¿Olvidaste tu contraseña?
                     </Link>
                   </div>
                   <div className="relative">
@@ -123,16 +123,16 @@ export function LoginForm() {
               )}
             />
             <Button type="submit" className="w-full">
-              Sign In
+              Iniciar Sesión
             </Button>
           </form>
         </Form>
       </CardContent>
       <CardFooter className="flex flex-col space-y-2">
         <p className="text-sm text-muted-foreground">
-          Don't have an account?{" "}
+          ¿No tienes una cuenta?{" "}
           <Link href="/register" className="font-medium text-primary hover:underline">
-            Sign up
+            Regístrate
           </Link>
         </p>
       </CardFooter>

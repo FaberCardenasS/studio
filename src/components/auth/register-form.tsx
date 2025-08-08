@@ -29,17 +29,17 @@ import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z
   .object({
-    fullName: z.string().min(2, { message: "Full name must be at least 2 characters." }),
+    fullName: z.string().min(2, { message: "El nombre completo debe tener al menos 2 caracteres." }),
     email: z.string().email({
-      message: "Please enter a valid email address.",
+      message: "Por favor, ingresa una dirección de correo electrónico válida.",
     }),
     password: z.string().min(8, {
-      message: "Password must be at least 8 characters.",
+      message: "La contraseña debe tener al menos 8 caracteres.",
     }),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match.",
+    message: "Las contraseñas no coinciden.",
     path: ["confirmPassword"],
   });
 
@@ -61,8 +61,8 @@ export function RegisterForm() {
     // This is a mock registration. In a real app, you'd call your auth API.
     console.log(values);
     toast({
-      title: "Registration Successful",
-      description: "Your account has been created.",
+      title: "Registro Exitoso",
+      description: "Tu cuenta ha sido creada.",
     });
     router.push("/dashboard");
   }
@@ -73,9 +73,9 @@ export function RegisterForm() {
         <div className="mx-auto mb-4 flex items-center justify-center">
           <Stethoscope className="h-12 w-12 text-primary" />
         </div>
-        <CardTitle className="text-2xl font-headline">Create an Account</CardTitle>
+        <CardTitle className="text-2xl font-headline">Crear una Cuenta</CardTitle>
         <CardDescription>
-          Enter your details below to get started
+          Ingresa tus datos a continuación para comenzar
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -86,7 +86,7 @@ export function RegisterForm() {
               name="fullName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full Name</FormLabel>
+                  <FormLabel>Nombre Completo</FormLabel>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
@@ -106,13 +106,13 @@ export function RegisterForm() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Correo Electrónico</FormLabel>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="name@example.com"
+                        placeholder="nombre@ejemplo.com"
                         className="pl-10"
                         {...field}
                       />
@@ -127,7 +127,7 @@ export function RegisterForm() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Contraseña</FormLabel>
                    <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
@@ -148,7 +148,7 @@ export function RegisterForm() {
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Confirm Password</FormLabel>
+                  <FormLabel>Confirmar Contraseña</FormLabel>
                    <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
@@ -165,16 +165,16 @@ export function RegisterForm() {
               )}
             />
             <Button type="submit" className="w-full">
-              Create Account
+              Crear Cuenta
             </Button>
           </form>
         </Form>
       </CardContent>
       <CardFooter className="flex flex-col space-y-2">
         <p className="text-sm text-muted-foreground">
-          Already have an account?{" "}
+          ¿Ya tienes una cuenta?{" "}
           <Link href="/login" className="font-medium text-primary hover:underline">
-            Sign in
+            Iniciar sesión
           </Link>
         </p>
       </CardFooter>

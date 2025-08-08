@@ -28,7 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   email: z.string().email({
-    message: "Please enter a valid email address.",
+    message: "Por favor, ingresa una dirección de correo electrónico válida.",
   }),
 });
 
@@ -46,8 +46,8 @@ export function ForgotPasswordForm() {
     // This is a mock action. In a real app, you'd call your API to send a reset email.
     console.log(values);
     toast({
-      title: "Password Reset Email Sent",
-      description: "If an account with that email exists, you will receive a reset link shortly.",
+      title: "Correo de Restablecimiento de Contraseña Enviado",
+      description: "Si existe una cuenta con ese correo electrónico, recibirás un enlace de restablecimiento en breve.",
     });
     form.reset();
   }
@@ -58,9 +58,9 @@ export function ForgotPasswordForm() {
         <div className="mx-auto mb-4 flex items-center justify-center">
           <Stethoscope className="h-12 w-12 text-primary" />
         </div>
-        <CardTitle className="text-2xl font-headline">Forgot Password</CardTitle>
+        <CardTitle className="text-2xl font-headline">¿Olvidaste tu contraseña?</CardTitle>
         <CardDescription>
-          Enter your email to receive a password reset link.
+          Ingresa tu correo electrónico para recibir un enlace de restablecimiento de contraseña.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -71,13 +71,13 @@ export function ForgotPasswordForm() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Correo Electrónico</FormLabel>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="name@example.com"
+                        placeholder="nombre@ejemplo.com"
                         className="pl-10"
                         {...field}
                       />
@@ -88,7 +88,7 @@ export function ForgotPasswordForm() {
               )}
             />
             <Button type="submit" className="w-full">
-              Send Reset Link
+              Enviar Enlace de Restablecimiento
             </Button>
           </form>
         </Form>
@@ -97,7 +97,7 @@ export function ForgotPasswordForm() {
         <Button variant="link" className="w-full" asChild>
           <Link href="/login">
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Sign In
+            Volver a Iniciar Sesión
           </Link>
         </Button>
       </CardFooter>
