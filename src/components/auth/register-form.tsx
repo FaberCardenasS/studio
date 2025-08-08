@@ -40,8 +40,8 @@ const formSchema = z
     phone: z.string().min(1, { message: "El teléfono es requerido." }).regex(/^\d+$/, { message: "El teléfono solo debe contener números." }),
     city: z.string().min(1, { message: "La ciudad es requerida." }),
     address: z.string().min(1, { message: "La dirección es requerida." }),
-    password: z.string().min(8, {
-      message: "La contraseña debe tener al menos 8 caracteres.",
+    password: z.string().min(6, {
+      message: "La contraseña debe tener al menos 6 caracteres.",
     }),
     confirmPassword: z.string(),
   })
