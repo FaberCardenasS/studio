@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { User, Mail, Phone, MapPin, Home, Shield } from "lucide-react";
 import { useState } from "react";
-import { doc, setDoc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -40,8 +40,6 @@ const commonSchema = {
 
 const createFormSchema = z.object({
   ...commonSchema,
-  // For creation, we might handle password differently, e.g., auto-generating it.
-  // Here we assume we don't handle password creation in the form, so it's omitted.
 });
 
 const editFormSchema = z.object(commonSchema);
@@ -71,14 +69,11 @@ export function CreateUserForm({ onSuccess }: UserFormsProps) {
   async function onSubmit(values: z.infer<typeof createFormSchema>) {
     setIsLoading(true);
     try {
-      // In a real app, creating a user would first involve creating an auth user
-      // with createUserWithEmailAndPassword, then using that user's UID to create
-      // the Firestore document. This simplified version assumes you handle auth separately
-      // or are creating a placeholder record. We will just create a firestore doc
-      // with a random ID for now.
+      // IMPORTANT: Secure user creation should be handled by a Cloud Function.
+      // This function would create the Firebase Auth user and the Firestore document
+      // in a secure server environment.
+      // Calling auth creation from the client is not recommended for admin panels.
       
-      // This is a simplified approach. A more robust solution would use Firebase Functions
-      // to create the Auth user and the Firestore document transactionally.
       toast({
         title: "Funcionalidad no implementada",
         description: "La creación de usuarios con autenticación desde el panel requiere una Cloud Function para mayor seguridad y no está implementada en esta demostración.",
@@ -402,3 +397,5 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
     </Form>
   );
 }
+
+    

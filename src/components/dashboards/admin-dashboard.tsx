@@ -32,8 +32,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
-  DialogClose
 } from "@/components/ui/dialog"
 import {
   AlertDialog,
@@ -81,7 +79,7 @@ function AdminOverview() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Bienvenido</CardTitle>
+                <CardTitle>Panel de Control</CardTitle>
                 <CardDescription>
                     Desde aquí puedes gestionar todos los aspectos de la clínica. Usa la barra lateral para navegar por las diferentes secciones.
                 </CardDescription>
@@ -115,8 +113,8 @@ function UsersManagement() {
         } catch (error) {
             console.error("Error fetching users: ", error);
             toast({
-                title: "Error",
-                description: "No se pudieron cargar los usuarios. Inténtalo de nuevo.",
+                title: "Error de Permisos",
+                description: "No se pudieron cargar los usuarios. Asegúrate de que las reglas de Firestore son correctas.",
                 variant: "destructive",
             });
         } finally {
@@ -126,7 +124,7 @@ function UsersManagement() {
 
     useEffect(() => {
         fetchUsers();
-    }, [toast]);
+    }, []);
 
     const handleEditClick = (user: UserData) => {
         setSelectedUser(user);
@@ -142,14 +140,16 @@ function UsersManagement() {
         if (!selectedUser) return;
 
         try {
-            // Note: This only deletes the Firestore record.
-            // The Firebase Auth user still exists. For a full delete,
-            // you'd need a Cloud Function to handle deleting the auth user.
+            // IMPORTANT: This only deletes the Firestore document.
+            // Deleting the user from Firebase Authentication requires a Cloud Function
+            // with admin privileges to run securely on the server-side.
             await deleteDoc(doc(db, "users", selectedUser.id));
+            
             toast({
                 title: "Usuario Eliminado",
-                description: `El usuario ${selectedUser.fullName} ha sido eliminado.`,
+                description: `El usuario ${selectedUser.fullName} ha sido eliminado de la base de datos.`,
             });
+            
             fetchUsers(); // Refresh the list
         } catch (error) {
             console.error("Error deleting user: ", error);
@@ -182,15 +182,15 @@ function UsersManagement() {
                 <CardHeader>
                     <CardTitle>Gestión de Usuarios</CardTitle>
                     <CardDescription>
-                        Administra pacientes, doctores y otros administradores.
+                        Cargando usuarios de la plataforma...
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                      <div className="space-y-4">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
                     </div>
                 </CardContent>
             </Card>
@@ -218,10 +218,10 @@ function UsersManagement() {
                             <DialogHeader>
                                 <DialogTitle>Crear Nuevo Usuario</DialogTitle>
                                 <DialogDescription>
-                                    Completa el formulario para registrar un nuevo usuario. La contraseña se generará automáticamente.
+                                   Para crear un usuario, es necesario hacerlo a través de una Cloud Function para mayor seguridad.
                                 </DialogDescription>
                             </DialogHeader>
-                            <CreateUserForm onSuccess={() => {
+                            <CreateUserForm user={selectedUser ?? undefined} onSuccess={() => {
                                 setCreateDialogOpen(false);
                                 fetchUsers();
                             }} />
@@ -289,11 +289,12 @@ function UsersManagement() {
                     <DialogHeader>
                         <DialogTitle>Editar Usuario</DialogTitle>
                         <DialogDescription>
-                            Modifica la información del usuario.
+                            Modifica la información del usuario. Haz clic en guardar cuando termines.
                         </DialogDescription>
                     </DialogHeader>
                     {selectedUser && <EditUserForm user={selectedUser} onSuccess={() => {
                         setEditDialogOpen(false);
+                        setSelectedUser(null);
                         fetchUsers();
                     }} />}
                 </DialogContent>
@@ -378,6 +379,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
   };
   
   const getInitials = (name: string) => {
+    if (!name) return 'U';
     const names = name.split(' ');
     if (names.length === 0 || names[0] === '') return 'U';
     return names.map((n) => n[0]).join('').toUpperCase();
@@ -470,7 +472,7 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
             <SidebarInset className="flex-1 p-4 md:p-6">
                 <div className="flex items-center gap-4 mb-6">
                     <SidebarTrigger className="md:hidden"/>
-                    <h1 className="text-2xl font-semibold capitalize">{activeView.replace('-', ' ')}</h1>
+                    <h1 className="text-2xl font-semibold capitalize">{activeView === 'overview' ? 'Panel General' : activeView.replace('-', ' ')}</h1>
                 </div>
                  {renderContent()}
             </SidebarInset>
@@ -478,3 +480,5 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
     </SidebarProvider>
   );
 }
+
+    
