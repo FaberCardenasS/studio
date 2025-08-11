@@ -3,9 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { CalendarIcon, Stethoscope, MessageSquare, ClipboardList } from "lucide-react";
-import { useState } from "react";
-import { collection, addDoc, Timestamp } from "firebase/firestore";
+import { Calendar as CalendarIcon, Stethoscope, MessageSquare, ClipboardList, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { collection, addDoc, Timestamp, query, where, getDocs } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -35,8 +35,8 @@ import type { DoctorData } from "@/components/dashboards/patient-dashboard";
 
 const appointmentSchema = z.object({
   appointmentType: z.string({ required_error: "Debes seleccionar un tipo de cita." }),
-  doctorId: z.string({ required_error: "Debes seleccionar un doctor." }),
   date: z.date({ required_error: "Debes seleccionar una fecha." }),
+  doctorId: z.string({ required_error: "Debes seleccionar un doctor." }),
   reason: z.string().min(10, { message: "El motivo debe tener al menos 10 caracteres." }),
 });
 
@@ -50,6 +50,8 @@ type RequestAppointmentFormProps = {
 export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmentFormProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [availableDoctors, setAvailableDoctors] = useState<DoctorData[]>([]);
+  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
 
   const form = useForm<RequestAppointmentFormValues>({
     resolver: zodResolver(appointmentSchema),
@@ -57,6 +59,51 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
       reason: "",
     },
   });
+
+  const selectedDate = form.watch("date");
+
+  useEffect(() => {
+    const checkAvailability = async () => {
+      if (!selectedDate) {
+        setAvailableDoctors([]);
+        return;
+      }
+
+      setIsCheckingAvailability(true);
+      form.resetField("doctorId");
+
+      try {
+        const startOfDay = new Date(selectedDate.setHours(0, 0, 0, 0));
+        const endOfDay = new Date(selectedDate.setHours(23, 59, 59, 999));
+        
+        const q = query(
+          collection(db, "appointments"),
+          where("date", ">=", Timestamp.fromDate(startOfDay)),
+          where("date", "<=", Timestamp.fromDate(endOfDay))
+        );
+
+        const querySnapshot = await getDocs(q);
+        const busyDoctorIds = new Set(querySnapshot.docs.map(doc => doc.data().doctorId));
+
+        const available = doctors.filter(doctor => !busyDoctorIds.has(doctor.id));
+        setAvailableDoctors(available);
+
+      } catch (error) {
+        console.error("Error checking availability: ", error);
+        toast({
+          title: "Error de Disponibilidad",
+          description: "No se pudo verificar la disponibilidad de los doctores.",
+          variant: "destructive",
+        });
+        setAvailableDoctors([]); // Fallback to empty list on error
+      } finally {
+        setIsCheckingAvailability(false);
+      }
+    };
+    
+    checkAvailability();
+  }, [selectedDate, doctors, toast, form]);
+
 
   async function onSubmit(data: RequestAppointmentFormValues) {
     const currentUser = auth.currentUser;
@@ -172,16 +219,31 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
           render={({ field }) => (
             <FormItem>
               <FormLabel>Doctor</FormLabel>
-              <div className="relative">
+               <div className="relative">
                 <Stethoscope className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                {isCheckingAvailability && (
+                  <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin" />
+                )}
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value}
+                  disabled={!selectedDate || isCheckingAvailability}
+                >
                   <FormControl>
                     <SelectTrigger className="pl-10">
-                      <SelectValue placeholder={doctors.length > 0 ? "Selecciona un doctor" : "No hay doctores disponibles"} />
+                      <SelectValue placeholder={
+                        !selectedDate 
+                          ? "Selecciona una fecha primero" 
+                          : isCheckingAvailability
+                          ? "Verificando doctores..."
+                          : availableDoctors.length > 0
+                          ? "Selecciona un doctor"
+                          : "No hay doctores disponibles"
+                      } />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {doctors.map(doctor => (
+                    {availableDoctors.map(doctor => (
                       <SelectItem key={doctor.id} value={doctor.id}>
                         {doctor.fullName}
                       </SelectItem>
