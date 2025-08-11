@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Calendar as CalendarIcon, Stethoscope, MessageSquare, ClipboardList, Loader2, Clock } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { collection, addDoc, Timestamp, query, where, getDocs } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format } from "date-fns";
@@ -70,59 +70,58 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
 
   const selectedDate = form.watch("date");
 
-  const checkAvailability = useCallback(async (date: Date) => {
-      setIsCheckingAvailability(true);
-      form.resetField("doctorId");
+  useEffect(() => {
+    const checkAvailability = async (date: Date) => {
+        setIsCheckingAvailability(true);
+        form.resetField("doctorId");
 
-      try {
-        const startOfDay = new Date(date);
-        startOfDay.setHours(0, 0, 0, 0);
-        
-        const endOfDay = new Date(date);
-        endOfDay.setHours(23, 59, 59, 999);
-        
-        // Get appointments for the selected date
-        const appointmentsQuery = query(
-          collection(db, "appointments"),
-          where("date", ">=", Timestamp.fromDate(startOfDay)),
-          where("date", "<=", Timestamp.fromDate(endOfDay))
-        );
-        
-        const appointmentsSnapshot = await getDocs(appointmentsQuery);
-        
-        // Create a map to count appointments per doctor
-        const doctorAppointmentCounts = new Map<string, number>();
-        appointmentsSnapshot.docs.forEach(doc => {
-            const doctorId = doc.data().doctorId;
-            doctorAppointmentCounts.set(doctorId, (doctorAppointmentCounts.get(doctorId) || 0) + 1);
-        });
-        
-        // Filter the list of available doctors (passed as props)
-        // A doctor is considered unavailable if they already have 16 appointments (max slots)
-        const available = doctors.filter(doctor => (doctorAppointmentCounts.get(doctor.id) || 0) < timeSlots.length);
+        try {
+            const startOfDay = new Date(date);
+            startOfDay.setHours(0, 0, 0, 0);
+            
+            const endOfDay = new Date(date);
+            endOfDay.setHours(23, 59, 59, 999);
+            
+            const appointmentsQuery = query(
+                collection(db, "appointments"),
+                where("date", ">=", Timestamp.fromDate(startOfDay)),
+                where("date", "<=", Timestamp.fromDate(endOfDay))
+            );
+            
+            const appointmentsSnapshot = await getDocs(appointmentsQuery);
+            const doctorAppointmentCounts = new Map<string, number>();
 
-        setAvailableDoctors(available);
+            appointmentsSnapshot.docs.forEach(doc => {
+                const doctorId = doc.data().doctorId;
+                doctorAppointmentCounts.set(doctorId, (doctorAppointmentCounts.get(doctorId) || 0) + 1);
+            });
+            
+            const trulyAvailableDoctors = doctors.filter(doctor => {
+                const count = doctorAppointmentCounts.get(doctor.id) || 0;
+                return count < timeSlots.length;
+            });
 
-      } catch (error: any) {
-        console.error("Error checking availability: ", error);
-        toast({
-          title: "Error de Disponibilidad",
-          description: "No se pudo verificar la disponibilidad de los doctores. Revisa los permisos de Firestore.",
-          variant: "destructive",
-        });
-        setAvailableDoctors([]); 
-      } finally {
-        setIsCheckingAvailability(false);
-      }
-    }, [doctors, toast, form]);
+            setAvailableDoctors(trulyAvailableDoctors);
 
-    useEffect(() => {
-        if (selectedDate) {
-            checkAvailability(selectedDate);
-        } else {
-            setAvailableDoctors([]);
+        } catch (error: any) {
+            console.error("Error checking availability: ", error);
+            toast({
+                title: "Error de Disponibilidad",
+                description: "No se pudo verificar la disponibilidad de los doctores. Revisa los permisos de Firestore.",
+                variant: "destructive",
+            });
+            setAvailableDoctors([]); 
+        } finally {
+            setIsCheckingAvailability(false);
         }
-    }, [selectedDate, checkAvailability]);
+    };
+
+    if (selectedDate) {
+        checkAvailability(selectedDate);
+    } else {
+        setAvailableDoctors([]);
+    }
+  }, [selectedDate, doctors, toast, form]);
 
 
   async function onSubmit(data: RequestAppointmentFormValues) {
@@ -329,5 +328,3 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
     </Form>
   );
 }
-
-    
