@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { FileText, Download, Loader2, Calendar, XCircle } from "lucide-react";
+import { FileText, Download, Loader2, XCircle } from "lucide-react";
 import { Button } from "../ui/button";
 import {
   Accordion,
@@ -82,9 +82,14 @@ export function MedicalHistory() {
       setCancelledAppointments(appointmentsList);
 
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching medical history: ", error);
-      toast({ title: "Error", description: "No se pudo cargar el historial médico."})
+      toast({ 
+        title: "Error al cargar el historial", 
+        description: `Hubo un problema al consultar tus datos. Es posible que falten permisos en Firestore. ${error.message}`,
+        variant: "destructive",
+        duration: 10000,
+      })
     } finally {
       setLoading(false);
     }
@@ -117,7 +122,7 @@ export function MedicalHistory() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Historial de Consultas</CardTitle>
+          <CardTitle>Historial de Consultas Completadas</CardTitle>
           <CardDescription>
             Aquí encontrarás un resumen de tus consultas y resultados de laboratorio.
           </CardDescription>
