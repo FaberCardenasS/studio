@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { LogOut, User, Users, Calendar, Stethoscope, ChevronDown, LayoutDashboard, Search, MoreHorizontal, Pencil, Trash2, CheckCircle, XCircle, Clock } from "lucide-react";
+import { LogOut, Users, Calendar, Stethoscope, ChevronDown, LayoutDashboard, Search, MoreHorizontal, CheckCircle, Clock } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
@@ -69,6 +69,7 @@ export type AppointmentData = {
     time: string;
     status: 'programada' | 'completada' | 'cancelada';
     reason: string;
+    appointmentType: string;
 };
 
 
@@ -134,6 +135,7 @@ function DoctorOverview({ appointments, usersMap }: { appointments: AppointmentD
                                 <TableRow>
                                     <TableHead>Hora</TableHead>
                                     <TableHead>Paciente</TableHead>
+                                    <TableHead>Tipo Cita</TableHead>
                                     <TableHead>Motivo</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -142,6 +144,7 @@ function DoctorOverview({ appointments, usersMap }: { appointments: AppointmentD
                                     <TableRow key={app.id}>
                                         <TableCell>{app.time}</TableCell>
                                         <TableCell>{usersMap.get(app.patientId) || 'N/A'}</TableCell>
+                                        <TableCell>{app.appointmentType}</TableCell>
                                         <TableCell>{app.reason}</TableCell>
                                     </TableRow>
                                 ))}
@@ -216,6 +219,7 @@ function DoctorAppointments({ appointments, usersMap }: { appointments: Appointm
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Paciente</TableHead>
+                                <TableHead>Tipo de Cita</TableHead>
                                 <TableHead>Fecha</TableHead>
                                 <TableHead>Hora</TableHead>
                                 <TableHead>Estado</TableHead>
@@ -226,6 +230,7 @@ function DoctorAppointments({ appointments, usersMap }: { appointments: Appointm
                             {filteredAppointments.map((app) => (
                                 <TableRow key={app.id}>
                                     <TableCell className="font-medium">{usersMap.get(app.patientId) || 'N/A'}</TableCell>
+                                    <TableCell>{app.appointmentType}</TableCell>
                                     <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
                                     <TableCell>{app.time}</TableCell>
                                     <TableCell>
@@ -407,7 +412,7 @@ export function DoctorDashboard({ user }: DoctorDashboardProps) {
                          </SidebarMenuItem>
                          <SidebarMenuItem>
                              <SidebarMenuButton onClick={() => setActiveView('patients')} isActive={activeView === 'patients'}>
-                                 <User />
+                                 <Users />
                                  Mis Pacientes
                              </SidebarMenuButton>
                          </SidebarMenuItem>

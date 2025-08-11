@@ -46,6 +46,7 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
         <TableHeader>
           <TableRow>
             <TableHead>Doctor</TableHead>
+            <TableHead>Tipo de Cita</TableHead>
             <TableHead>Fecha</TableHead>
             <TableHead>Hora</TableHead>
             <TableHead>Motivo</TableHead>
@@ -56,6 +57,7 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
           {apps.length > 0 ? apps.map((app) => (
             <TableRow key={app.id}>
               <TableCell className="font-medium">{doctorsMap.get(app.doctorId) || 'N/A'}</TableCell>
+              <TableCell>{app.appointmentType}</TableCell>
               <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
               <TableCell>{app.time}</TableCell>
               <TableCell>{app.reason}</TableCell>
@@ -67,7 +69,7 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
             </TableRow>
           )) : (
             <TableRow>
-              <TableCell colSpan={isUpcoming ? 4 : 5} className="h-24 text-center">
+              <TableCell colSpan={isUpcoming ? 5 : 6} className="h-24 text-center">
                 {isUpcoming ? "No tienes próximas citas." : "No tienes citas en el historial."}
               </TableCell>
             </TableRow>

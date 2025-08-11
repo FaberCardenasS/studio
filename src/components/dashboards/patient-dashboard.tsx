@@ -57,6 +57,7 @@ export type AppointmentData = {
     time: string;
     status: 'programada' | 'completada' | 'cancelada';
     reason: string;
+    appointmentType: string;
 };
 
 export type DoctorData = {

@@ -3,9 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { CalendarIcon, User, Stethoscope, MessageSquare } from "lucide-react";
+import { CalendarIcon, Stethoscope, MessageSquare, ClipboardList } from "lucide-react";
 import { useState } from "react";
-import { doc, collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -35,6 +35,7 @@ import type { DoctorData } from "@/components/dashboards/patient-dashboard";
 
 const appointmentSchema = z.object({
   doctorId: z.string({ required_error: "Debes seleccionar un doctor." }),
+  appointmentType: z.string({ required_error: "Debes seleccionar un tipo de cita." }),
   date: z.date({ required_error: "Debes seleccionar una fecha." }),
   reason: z.string().min(10, { message: "El motivo debe tener al menos 10 caracteres." }),
 });
@@ -66,6 +67,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
       await addDoc(collection(db, "appointments"), {
         patientId: currentUser.uid,
         doctorId: data.doctorId,
+        appointmentType: data.appointmentType,
         date: data.date,
         // The time will be confirmed by an admin later
         time: "Por confirmar", 
@@ -113,6 +115,31 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
                         {doctor.fullName}
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="appointmentType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tipo de Cita</FormLabel>
+              <div className="relative">
+                <ClipboardList className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="pl-10">
+                      <SelectValue placeholder="Selecciona el tipo de cita" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Consulta General">Consulta General</SelectItem>
+                    <SelectItem value="Control">Control</SelectItem>
+                    <SelectItem value="Examenes">Exámenes</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

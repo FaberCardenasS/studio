@@ -91,6 +91,7 @@ export type AppointmentData = {
     time: string;
     status: 'programada' | 'completada' | 'cancelada';
     reason: string;
+    appointmentType: string;
 };
 
 
@@ -511,6 +512,7 @@ function AppointmentsManagement() {
                             <TableRow>
                                 <TableHead>Paciente</TableHead>
                                 <TableHead>Doctor</TableHead>
+                                <TableHead>Tipo de Cita</TableHead>
                                 <TableHead>Fecha</TableHead>
                                 <TableHead>Hora</TableHead>
                                 <TableHead>Estado</TableHead>
@@ -522,6 +524,7 @@ function AppointmentsManagement() {
                                 <TableRow key={app.id}>
                                     <TableCell className="font-medium">{usersMap.get(app.patientId) || 'N/A'}</TableCell>
                                     <TableCell>{usersMap.get(app.doctorId) || 'N/A'}</TableCell>
+                                    <TableCell>{app.appointmentType}</TableCell>
                                     <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
                                     <TableCell>{app.time}</TableCell>
                                     <TableCell>
