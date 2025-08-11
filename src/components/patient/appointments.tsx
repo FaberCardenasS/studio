@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Calendar, PlusCircle, CheckCircle, Clock } from "lucide-react";
+import { PlusCircle, Clock, CheckCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -24,8 +24,8 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
   const [isRequestOpen, setRequestOpen] = useState(false);
   const now = new Date();
   
-  const upcomingAppointments = appointments.filter(app => app.date >= now && app.status === 'programada');
-  const pastAppointments = appointments.filter(app => app.date < now || app.status !== 'programada');
+  const upcomingAppointments = appointments.filter(app => new Date(app.date) >= now && (app.status === 'programada'));
+  const pastAppointments = appointments.filter(app => new Date(app.date) < now || (app.status !== 'programada'));
 
   const getStatusVariant = (status: AppointmentData['status']) => {
     switch (status) {
@@ -60,7 +60,7 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
               <TableCell>{app.appointmentType}</TableCell>
               <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
               <TableCell>{app.time}</TableCell>
-              <TableCell>{app.reason}</TableCell>
+              <TableCell className="max-w-[200px] truncate">{app.reason}</TableCell>
               { !isUpcoming && 
                 <TableCell>
                   <Badge variant={getStatusVariant(app.status)} className="capitalize">{app.status}</Badge>
@@ -81,7 +81,7 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start sm:items-center justify-between">
+      <CardHeader className="flex flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <CardTitle>Gestión de Citas</CardTitle>
           <CardDescription>

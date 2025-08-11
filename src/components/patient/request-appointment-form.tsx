@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { CalendarIcon, Stethoscope, MessageSquare, ClipboardList } from "lucide-react";
 import { useState } from "react";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, Timestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -53,12 +53,15 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
 
   const form = useForm<RequestAppointmentFormValues>({
     resolver: zodResolver(appointmentSchema),
+    defaultValues: {
+      reason: "",
+    },
   });
 
   async function onSubmit(data: RequestAppointmentFormValues) {
     const currentUser = auth.currentUser;
     if (!currentUser) {
-      toast({ title: "Error", description: "Debes iniciar sesión para solicitar una cita.", variant: "destructive" });
+      toast({ title: "Error de autenticación", description: "Debes iniciar sesión para solicitar una cita.", variant: "destructive" });
       return;
     }
 
@@ -68,23 +71,24 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
         patientId: currentUser.uid,
         doctorId: data.doctorId,
         appointmentType: data.appointmentType,
-        date: data.date,
-        // The time will be confirmed by an admin later
+        date: Timestamp.fromDate(data.date),
         time: "Por confirmar", 
         reason: data.reason,
         status: "programada",
-        createdAt: serverTimestamp(),
+        createdAt: Timestamp.now(),
       });
+
       toast({
         title: "Solicitud Enviada",
-        description: "Tu solicitud de cita ha sido enviada. Recibirás una notificación cuando se confirme la hora.",
+        description: "Tu solicitud de cita ha sido enviada. Recibirás una notificación cuando se confirme.",
       });
       onSuccess();
+
     } catch (error) {
       console.error("Error creating appointment: ", error);
       toast({
-        title: "Error",
-        description: "No se pudo enviar tu solicitud. Inténtalo de nuevo.",
+        title: "Error al Enviar",
+        description: "No se pudo enviar tu solicitud. Inténtalo de nuevo más tarde.",
         variant: "destructive",
       });
     } finally {
@@ -134,7 +138,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <FormControl>
                     <SelectTrigger className="pl-10">
-                      <SelectValue placeholder="Selecciona un doctor" />
+                      <SelectValue placeholder={doctors.length > 0 ? "Selecciona un doctor" : "No hay doctores disponibles"} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>

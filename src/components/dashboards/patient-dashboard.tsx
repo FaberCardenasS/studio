@@ -78,6 +78,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
     const currentUser = auth.currentUser;
     if (!currentUser) {
       setLoading(false);
+      toast({ title: "Error", description: "No se pudo verificar el usuario.", variant: "destructive" });
       return;
     }
 
@@ -113,7 +114,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       console.error("Error fetching patient data: ", error);
       toast({
         title: "Error de Carga",
-        description: `No se pudieron cargar tus datos. Verifica que las reglas de seguridad de Firestore permitan leer la lista de doctores. ${error.message}`,
+        description: `No se pudieron cargar tus datos. Verifica tus reglas de Firestore. ${error.message}`,
         variant: "destructive",
         duration: 10000,
       });
