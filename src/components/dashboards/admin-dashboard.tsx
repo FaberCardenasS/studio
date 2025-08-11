@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -64,7 +64,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 type AdminDashboardProps = {
   user: {
@@ -80,6 +81,16 @@ export type UserData = {
   phone: string;
   city: string;
   address: string;
+};
+
+export type AppointmentData = {
+    id: string;
+    patientId: string;
+    doctorId: string;
+    date: Date;
+    time: string;
+    status: 'programada' | 'completada' | 'cancelada';
+    reason: string;
 };
 
 
@@ -364,19 +375,183 @@ function UsersManagement() {
 }
 
 function AppointmentsManagement() {
+    const [appointments, setAppointments] = useState<AppointmentData[]>([]);
+    const [users, setUsers] = useState<UserData[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [statusFilter, setStatusFilter] = useState("todas");
+    const { toast } = useToast();
+
+    // NOTE: Using mock data for demonstration purposes.
+    // In a real application, this data would be fetched from Firestore.
+    const mockAppointments: AppointmentData[] = [
+        { id: '1', patientId: 'patient1', doctorId: 'doctor1', date: new Date('2024-06-15'), time: '10:00', status: 'programada', reason: 'Consulta general' },
+        { id: '2', patientId: 'patient2', doctorId: 'doctor2', date: new Date('2024-06-15'), time: '11:30', status: 'completada', reason: 'Revisión de examen' },
+        { id: '3', patientId: 'patient3', doctorId: 'doctor1', date: new Date('2024-06-16'), time: '09:00', status: 'cancelada', reason: 'Dolor de cabeza' },
+        { id: '4', patientId: 'patient4', doctorId: 'doctor3', date: new Date('2024-06-17'), time: '14:00', status: 'programada', reason: 'Chequeo anual' },
+    ];
+
+    const mockUsers: UserData[] = [
+        { id: 'patient1', fullName: 'Ana Torres', email: 'ana@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
+        { id: 'patient2', fullName: 'Carlos Gomez', email: 'carlos@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
+        { id: 'patient3', fullName: 'Luisa Fernandez', email: 'luisa@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
+        { id: 'patient4', fullName: 'Pedro Martinez', email: 'pedro@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
+        { id: 'doctor1', fullName: 'Dr. Rivera', email: 'rivera@fabex.med.co', role: 'doctor', phone: '123', city: 'A', address: 'B' },
+        { id: 'doctor2', fullName: 'Dra. Castillo', email: 'castillo@fabex.med.co', role: 'doctor', phone: '123', city: 'A', address: 'B' },
+        { id: 'doctor3', fullName: 'Dr. Soto', email: 'soto@fabex.med.co', role: 'doctor', phone: '123', city: 'A', address: 'B' },
+    ];
+
+    useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            // In a real scenario, you would fetch both appointments and users from Firestore
+            // For now, we use mock data.
+            setAppointments(mockAppointments);
+            setUsers(mockUsers);
+            setLoading(false);
+        };
+        fetchData();
+    }, []);
+
+    const usersMap = useMemo(() => {
+        const map = new Map<string, string>();
+        users.forEach(user => map.set(user.id, user.fullName));
+        return map;
+    }, [users]);
+    
+    const filteredAppointments = appointments.filter(app => {
+        const patientName = usersMap.get(app.patientId)?.toLowerCase() || '';
+        const doctorName = usersMap.get(app.doctorId)?.toLowerCase() || '';
+        
+        const matchesSearch = searchTerm === "" ||
+            patientName.includes(searchTerm.toLowerCase()) ||
+            doctorName.includes(searchTerm.toLowerCase());
+
+        const matchesStatus = statusFilter === "todas" || app.status === statusFilter;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    const getStatusVariant = (status: AppointmentData['status']) => {
+        switch (status) {
+            case 'programada': return 'secondary';
+            case 'completada': return 'default';
+            case 'cancelada': return 'destructive';
+        }
+    }
+
+    if (loading) {
+        return (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Gestión de Citas</CardTitle>
+                    <CardDescription>
+                        Cargando citas de la plataforma...
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <div className="space-y-4">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Gestión de Citas</CardTitle>
                 <CardDescription>
-                    Supervisa todas las citas médicas.
+                    Supervisa, busca y filtra todas las citas médicas de la clínica.
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <p>Aquí podrás ver el calendario de citas, agendar nuevas y gestionar las existentes.</p>
+                <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Buscar por paciente o doctor..."
+                            className="pl-10"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Filtrar por estado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="todas">Todos los estados</SelectItem>
+                            <SelectItem value="programada">Programada</SelectItem>
+                            <SelectItem value="completada">Completada</SelectItem>
+                            <SelectItem value="cancelada">Cancelada</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <Button className="w-full sm:w-auto" disabled>
+                        <PlusCircle className="mr-2" />
+                        Agendar Cita
+                    </Button>
+                </div>
+
+                 <div className="border rounded-lg">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Paciente</TableHead>
+                                <TableHead>Doctor</TableHead>
+                                <TableHead>Fecha</TableHead>
+                                <TableHead>Hora</TableHead>
+                                <TableHead>Estado</TableHead>
+                                <TableHead className="text-right">Acciones</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredAppointments.map((app) => (
+                                <TableRow key={app.id}>
+                                    <TableCell className="font-medium">{usersMap.get(app.patientId) || 'N/A'}</TableCell>
+                                    <TableCell>{usersMap.get(app.doctorId) || 'N/A'}</TableCell>
+                                    <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
+                                    <TableCell>{app.time}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={getStatusVariant(app.status)} className="capitalize">{app.status}</Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                         <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                                    <span className="sr-only">Abrir menú</span>
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                                <DropdownMenuItem disabled>
+                                                    <Pencil className="mr-2 h-4 w-4" />
+                                                    Reprogramar
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem disabled className="text-destructive">
+                                                     <Trash2 className="mr-2 h-4 w-4" />
+                                                    Cancelar Cita
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+                 {filteredAppointments.length === 0 && !loading && (
+                    <div className="text-center py-10 text-muted-foreground">
+                        No se encontraron citas que coincidan con los filtros.
+                    </div>
+                )}
             </CardContent>
         </Card>
-    )
+    );
 }
 
 function SettingsManagement() {
@@ -521,3 +696,5 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
     </SidebarProvider>
   );
 }
+
+    
