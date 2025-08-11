@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -26,12 +26,26 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { LogOut, User, Calendar, Stethoscope, Settings, ChevronDown, LayoutDashboard } from "lucide-react";
-import { auth } from "@/lib/firebase";
+import { LogOut, User, Calendar, Stethoscope, ChevronDown, LayoutDashboard, Search, MoreHorizontal, Pencil, Trash2, CheckCircle, XCircle, Clock } from "lucide-react";
+import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { format, isToday } from 'date-fns';
+import { es } from 'date-fns/locale';
+
 
 type DoctorDashboardProps = {
   user: {
@@ -39,20 +53,222 @@ type DoctorDashboardProps = {
   };
 };
 
-function DoctorOverview() {
+// Mock data structures - In a real app, this would come from Firestore
+export type UserData = {
+  id: string;
+  fullName: string;
+  email: string;
+  role: 'administrador' | 'doctor' | 'paciente';
+};
+
+export type AppointmentData = {
+    id: string;
+    patientId: string;
+    doctorId: string;
+    date: Date;
+    time: string;
+    status: 'programada' | 'completada' | 'cancelada';
+    reason: string;
+};
+
+// Mock data for demonstration
+const mockAppointments: AppointmentData[] = [
+    { id: '1', patientId: 'patient1', doctorId: 'doctor-currentUser', date: new Date(), time: '10:00', status: 'programada', reason: 'Consulta general' },
+    { id: '2', patientId: 'patient2', doctorId: 'doctor-currentUser', date: new Date(), time: '11:30', status: 'programada', reason: 'Revisión de examen' },
+    { id: '3', patientId: 'patient3', doctorId: 'doctor-currentUser', date: new Date('2024-06-20'), time: '09:00', status: 'completada', reason: 'Dolor de cabeza' },
+    { id: '4', patientId: 'patient4', doctorId: 'doctor-currentUser', date: new Date('2024-06-21'), time: '14:00', status: 'programada', reason: 'Chequeo anual' },
+    { id: '5', patientId: 'patient5', doctorId: 'doctor-currentUser', date: new Date('2024-06-19'), time: '16:00', status: 'cancelada', reason: 'Seguimiento' },
+];
+
+const mockUsers: UserData[] = [
+    { id: 'patient1', fullName: 'Ana Torres', email: 'ana@example.com', role: 'paciente' },
+    { id: 'patient2', fullName: 'Carlos Gomez', email: 'carlos@example.com', role: 'paciente' },
+    { id: 'patient3', fullName: 'Luisa Fernandez', email: 'luisa@example.com', role: 'paciente' },
+    { id: 'patient4', fullName: 'Pedro Martinez', email: 'pedro@example.com', role: 'paciente' },
+    { id: 'patient5', fullName: 'Sofia Rodriguez', email: 'sofia@example.com', role: 'paciente' },
+];
+
+function DoctorOverview({ appointments, usersMap }: { appointments: AppointmentData[], usersMap: Map<string, string> }) {
+    const todayAppointments = appointments.filter(app => isToday(app.date) && app.status === 'programada');
+    const completedCount = appointments.filter(app => app.status === 'completada').length;
+    const pendingCount = appointments.filter(app => app.status === 'programada').length;
+
+    return (
+         <div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Citas para Hoy</CardTitle>
+                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{todayAppointments.length}</div>
+                        <p className="text-xs text-muted-foreground">Consultas programadas hoy</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Citas Completadas</CardTitle>
+                        <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{completedCount}</div>
+                        <p className="text-xs text-muted-foreground">Total histórico</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Citas Pendientes</CardTitle>
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{pendingCount}</div>
+                        <p className="text-xs text-muted-foreground">En los próximos días</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Pacientes Totales</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{mockUsers.length}</div>
+                        <p className="text-xs text-muted-foreground">Asignados a tu cargo</p>
+                    </CardContent>
+                </Card>
+            </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Pacientes de Hoy</CardTitle>
+                    <CardDescription>Esta es la lista de pacientes que tienes programados para atender hoy.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {todayAppointments.length > 0 ? (
+                        <Table>
+                             <TableHeader>
+                                <TableRow>
+                                    <TableHead>Hora</TableHead>
+                                    <TableHead>Paciente</TableHead>
+                                    <TableHead>Motivo</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {todayAppointments.map(app => (
+                                    <TableRow key={app.id}>
+                                        <TableCell>{app.time}</TableCell>
+                                        <TableCell>{usersMap.get(app.patientId) || 'N/A'}</TableCell>
+                                        <TableCell>{app.reason}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    ) : (
+                        <div className="text-center py-10 text-muted-foreground">
+                            No tienes citas programadas para hoy.
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    )
+}
+
+function DoctorAppointments({ appointments, usersMap }: { appointments: AppointmentData[], usersMap: Map<string, string> }) {
+    const [searchTerm, setSearchTerm] = useState("");
+    const [statusFilter, setStatusFilter] = useState("todas");
+
+    const getStatusVariant = (status: AppointmentData['status']) => {
+        switch (status) {
+            case 'programada': return 'secondary';
+            case 'completada': return 'default';
+            case 'cancelada': return 'destructive';
+        }
+    }
+    
+    const filteredAppointments = appointments.filter(app => {
+        const patientName = usersMap.get(app.patientId)?.toLowerCase() || '';
+        
+        const matchesSearch = searchTerm === "" || patientName.includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === "todas" || app.status === statusFilter;
+
+        return matchesSearch && matchesStatus;
+    });
+
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Panel de Control</CardTitle>
+                <CardTitle>Gestión de Citas</CardTitle>
                 <CardDescription>
-                    Desde aquí puedes gestionar a tus pacientes y citas. Usa la barra lateral para navegar.
+                    Supervisa, busca y filtra todas tus citas médicas.
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <p>Selecciona una opción del menú para comenzar.</p>
+                <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Buscar por nombre de paciente..."
+                            className="pl-10"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                    <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Filtrar por estado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="todas">Todos los estados</SelectItem>
+                            <SelectItem value="programada">Programada</SelectItem>
+                            <SelectItem value="completada">Completada</SelectItem>
+                            <SelectItem value="cancelada">Cancelada</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                 <div className="border rounded-lg">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Paciente</TableHead>
+                                <TableHead>Fecha</TableHead>
+                                <TableHead>Hora</TableHead>
+                                <TableHead>Estado</TableHead>
+                                <TableHead className="text-right">Acciones</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {filteredAppointments.map((app) => (
+                                <TableRow key={app.id}>
+                                    <TableCell className="font-medium">{usersMap.get(app.patientId) || 'N/A'}</TableCell>
+                                    <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
+                                    <TableCell>{app.time}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={getStatusVariant(app.status)} className="capitalize">{app.status}</Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                         <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" className="h-8 w-8 p-0" disabled>
+                                                    <span className="sr-only">Abrir menú</span>
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+                 {filteredAppointments.length === 0 && (
+                    <div className="text-center py-10 text-muted-foreground">
+                        No se encontraron citas que coincidan con los filtros.
+                    </div>
+                )}
             </CardContent>
         </Card>
-    )
+    );
 }
 
 function PatientManagement() {
@@ -71,27 +287,30 @@ function PatientManagement() {
     )
 }
 
-function DoctorAppointments() {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Gestión de Citas</CardTitle>
-                <CardDescription>
-                    Supervisa tu agenda de citas.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <p>Aquí podrás ver tu calendario de citas y los detalles de cada una.</p>
-            </CardContent>
-        </Card>
-    )
-}
-
 
 export function DoctorDashboard({ user }: DoctorDashboardProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [activeView, setActiveView] = useState("overview");
+
+  // In a real app, you would fetch this data from Firestore based on the logged-in doctor's ID
+  const [appointments, setAppointments] = useState<AppointmentData[]>([]);
+  const [users, setUsers] = useState<UserData[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulating data fetch
+    setAppointments(mockAppointments);
+    setUsers(mockUsers);
+    setLoading(false);
+  }, []);
+  
+  const usersMap = useMemo(() => {
+    const map = new Map<string, string>();
+    users.forEach(user => map.set(user.id, user.fullName));
+    return map;
+  }, [users]);
+
 
   const handleLogout = async () => {
     try {
@@ -119,15 +338,19 @@ export function DoctorDashboard({ user }: DoctorDashboardProps) {
   }
 
   const renderContent = () => {
+    if (loading) {
+      return <Skeleton className="h-[400px] w-full" />
+    }
+
     switch (activeView) {
         case 'overview':
-            return <DoctorOverview />;
+            return <DoctorOverview appointments={appointments} usersMap={usersMap} />;
+        case 'appointments':
+            return <DoctorAppointments appointments={appointments} usersMap={usersMap} />;
         case 'patients':
             return <PatientManagement />;
-        case 'appointments':
-            return <DoctorAppointments />;
         default:
-            return <DoctorOverview />;
+            return <DoctorOverview appointments={appointments} usersMap={usersMap} />;
     }
   }
 
