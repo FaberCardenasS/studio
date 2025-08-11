@@ -34,8 +34,8 @@ import { cn } from "@/lib/utils";
 import type { DoctorData } from "@/components/dashboards/patient-dashboard";
 
 const appointmentSchema = z.object({
-  doctorId: z.string({ required_error: "Debes seleccionar un doctor." }),
   appointmentType: z.string({ required_error: "Debes seleccionar un tipo de cita." }),
+  doctorId: z.string({ required_error: "Debes seleccionar un doctor." }),
   date: z.date({ required_error: "Debes seleccionar una fecha." }),
   reason: z.string().min(10, { message: "El motivo debe tener al menos 10 caracteres." }),
 });
@@ -97,6 +97,34 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6 py-4">
         <FormField
           control={form.control}
+          name="appointmentType"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tipo de Cita</FormLabel>
+              <div className="relative">
+                <ClipboardList className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="pl-10">
+                      <SelectValue placeholder="Selecciona el tipo de cita" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Consulta General">Consulta General</SelectItem>
+                    <SelectItem value="Control">Control</SelectItem>
+                    <SelectItem value="Examenes">Exámenes</SelectItem>
+                    <SelectItem value="Lectura de resultados">Lectura de resultados</SelectItem>
+                    <SelectItem value="Procedimiento Menor">Procedimiento Menor</SelectItem>
+                    <SelectItem value="Vacunación">Vacunación</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="doctorId"
           render={({ field }) => (
             <FormItem>
@@ -115,31 +143,6 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
                         {doctor.fullName}
                       </SelectItem>
                     ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-         <FormField
-          control={form.control}
-          name="appointmentType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Tipo de Cita</FormLabel>
-              <div className="relative">
-                <ClipboardList className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="pl-10">
-                      <SelectValue placeholder="Selecciona el tipo de cita" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="Consulta General">Consulta General</SelectItem>
-                    <SelectItem value="Control">Control</SelectItem>
-                    <SelectItem value="Examenes">Exámenes</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
