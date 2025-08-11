@@ -179,7 +179,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
 
     switch (activeView) {
         case 'overview':
-            return <PatientOverview appointments={appointments} doctorsMap={doctorsMap} />;
+            return <PatientOverview appointments={appointments} doctorsMap={doctorsMap} setActiveView={setActiveView} />;
         case 'appointments':
             return <Appointments appointments={appointments} doctorsMap={doctorsMap} doctors={doctors} onSuccess={fetchData} />;
         case 'history':
@@ -187,7 +187,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
         case 'profile':
             return <Profile user={user} />;
         default:
-            return <PatientOverview appointments={appointments} doctorsMap={doctorsMap} />;
+            return <PatientOverview appointments={appointments} doctorsMap={doctorsMap} setActiveView={setActiveView} />;
     }
   }
 

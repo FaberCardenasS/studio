@@ -12,9 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 type PatientOverviewProps = {
   appointments: AppointmentData[];
   doctorsMap: Map<string, string>;
+  setActiveView: (view: string) => void;
 };
 
-export function PatientOverview({ appointments, doctorsMap }: PatientOverviewProps) {
+export function PatientOverview({ appointments, doctorsMap, setActiveView }: PatientOverviewProps) {
   
   const todayAppointments = appointments
     .filter(app => isToday(app.date) && app.status === 'programada')
@@ -81,7 +82,7 @@ export function PatientOverview({ appointments, doctorsMap }: PatientOverviewPro
             </CardDescription>
           </CardHeader>
           <CardContent>
-             <Button variant="outline" className="w-full">
+             <Button variant="outline" className="w-full" onClick={() => setActiveView('appointments')}>
                 Ir a Mis Citas <ArrowRight className="ml-2"/>
             </Button>
           </CardContent>
@@ -96,7 +97,7 @@ export function PatientOverview({ appointments, doctorsMap }: PatientOverviewPro
             </CardDescription>
           </CardHeader>
            <CardContent>
-             <Button variant="outline" className="w-full">
+             <Button variant="outline" className="w-full" onClick={() => setActiveView('history')}>
                 Ver mi Historial <ArrowRight className="ml-2"/>
             </Button>
           </CardContent>
@@ -111,7 +112,7 @@ export function PatientOverview({ appointments, doctorsMap }: PatientOverviewPro
             </CardDescription>
           </CardHeader>
            <CardContent>
-             <Button variant="outline" className="w-full">
+             <Button variant="outline" className="w-full" onClick={() => setActiveView('profile')}>
                 Gestionar mi Perfil <ArrowRight className="ml-2"/>
             </Button>
           </CardContent>
