@@ -73,7 +73,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
   useEffect(() => {
     const checkAvailability = async (date: Date) => {
         setIsCheckingAvailability(true);
-        form.resetField("doctorId");
+        form.resetField("doctorId"); // Reset doctor field when date changes
 
         try {
             const startOfDay = new Date(date);
@@ -91,14 +91,21 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
             const appointmentsSnapshot = await getDocs(appointmentsQuery);
             const doctorAppointmentCounts = new Map<string, number>();
 
+            // Initialize all available doctors with 0 appointments
+            doctors.forEach(doctor => {
+                doctorAppointmentCounts.set(doctor.id, 0);
+            });
+
+            // Count existing appointments for each doctor on the selected day
             appointmentsSnapshot.docs.forEach(doc => {
                 const doctorId = doc.data().doctorId;
                 doctorAppointmentCounts.set(doctorId, (doctorAppointmentCounts.get(doctorId) || 0) + 1);
             });
             
+            // Filter doctors who have fewer appointments than available time slots
             const trulyAvailableDoctors = doctors.filter(doctor => {
                 const count = doctorAppointmentCounts.get(doctor.id) || 0;
-                return count < timeSlots.length;
+                return count < timeSlots.length; 
             });
 
             setAvailableDoctors(trulyAvailableDoctors);
@@ -107,7 +114,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
             console.error("Error checking availability: ", error);
             toast({
                 title: "Error de Disponibilidad",
-                description: "No se pudo verificar la disponibilidad de los doctores. Revisa los permisos de Firestore.",
+                description: "No se pudo verificar la disponibilidad de los doctores.",
                 variant: "destructive",
             });
             setAvailableDoctors([]); 
