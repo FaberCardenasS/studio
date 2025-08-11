@@ -100,9 +100,8 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       });
       setAppointments(appointmentsList);
 
-      // Fetch all doctors to map names to appointments
-      const doctorsQuery = query(collection(db, "users"), where("role", "==", "doctor"));
-      const doctorsSnapshot = await getDocs(doctorsQuery);
+      // Fetch all doctors from the public 'doctors' collection
+      const doctorsSnapshot = await getDocs(collection(db, "doctors"));
       const doctorsList = doctorsSnapshot.docs.map(doc => ({
         id: doc.id,
         fullName: doc.data().fullName,

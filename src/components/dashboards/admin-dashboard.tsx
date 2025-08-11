@@ -387,7 +387,6 @@ function AppointmentsManagement() {
         const fetchData = async () => {
             setLoading(true);
             try {
-                // Fetch both appointments and users from Firestore
                 const appointmentsCollectionRef = collection(db, "appointments");
                 const appointmentsSnapshot = await getDocs(appointmentsCollectionRef);
                 const appointmentsList = appointmentsSnapshot.docs.map(doc => {
