@@ -222,6 +222,8 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
       };
       
       if (values.role === 'doctor') {
+        // Ensure availability is always set for doctors.
+        // The form defaults it to true if undefined, so `values.availability` should be a boolean.
         dataToUpdate.availability = values.availability;
       }
   
