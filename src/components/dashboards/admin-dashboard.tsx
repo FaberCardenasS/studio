@@ -46,7 +46,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { LogOut, Shield, LayoutDashboard, Users, Calendar, Settings, ChevronDown, PlusCircle, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { LogOut, Shield, LayoutDashboard, Users, Calendar, Settings, ChevronDown, PlusCircle, MoreHorizontal, Pencil, Trash2, Search } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
@@ -56,6 +56,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateUserForm, EditUserForm } from "@/components/admin/user-forms";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 
 type AdminDashboardProps = {
@@ -99,6 +107,9 @@ function UsersManagement() {
     const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
     const { toast } = useToast();
+    const [searchTerm, setSearchTerm] = useState("");
+    const [roleFilter, setRoleFilter] = useState("todos");
+
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -140,14 +151,11 @@ function UsersManagement() {
         if (!selectedUser) return;
 
         try {
-            // IMPORTANT: This only deletes the Firestore document.
-            // Deleting the user from Firebase Authentication requires a Cloud Function
-            // with admin privileges to run securely on the server-side.
             await deleteDoc(doc(db, "users", selectedUser.id));
             
             toast({
                 title: "Usuario Eliminado",
-                description: `El usuario ${selectedUser.fullName} ha sido eliminado de la base de datos.`,
+                description: `El usuario ${selectedUser.fullName} ha sido eliminado de la base de datos. Una Cloud Function se encargará de eliminarlo de Authentication.`,
             });
             
             fetchUsers(); // Refresh the list
@@ -176,6 +184,16 @@ function UsersManagement() {
         }
     }
 
+    const filteredUsers = users.filter(user => {
+        const matchesSearch = searchTerm === "" ||
+            user.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            user.email.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        const matchesRole = roleFilter === "todos" || user.role === roleFilter;
+
+        return matchesSearch && matchesRole;
+    });
+
     if (loading) {
         return (
              <Card>
@@ -200,35 +218,58 @@ function UsersManagement() {
     return (
         <>
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader>
                     <div>
                         <CardTitle>Gestión de Usuarios</CardTitle>
                         <CardDescription>
-                            Aquí puedes ver, crear, editar y eliminar usuarios de la plataforma.
+                            Aquí puedes buscar, filtrar, crear, editar y eliminar usuarios de la plataforma.
                         </CardDescription>
                     </div>
-                     <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-                        <DialogTrigger asChild>
-                             <Button>
-                                <PlusCircle className="mr-2" />
-                                Crear Usuario
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-[425px]">
-                            <DialogHeader>
-                                <DialogTitle>Crear Nuevo Usuario</DialogTitle>
-                                <DialogDescription>
-                                   Para crear un usuario, es necesario hacerlo a través de una Cloud Function para mayor seguridad.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <CreateUserForm user={selectedUser ?? undefined} onSuccess={() => {
-                                setCreateDialogOpen(false);
-                                fetchUsers();
-                            }} />
-                        </DialogContent>
-                    </Dialog>
                 </CardHeader>
                 <CardContent>
+                    <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Buscar por nombre o correo..."
+                                className="pl-10"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                        <Select value={roleFilter} onValueChange={setRoleFilter}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Filtrar por rol" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="todos">Todos los roles</SelectItem>
+                                <SelectItem value="administrador">Administrador</SelectItem>
+                                <SelectItem value="doctor">Doctor</SelectItem>
+                                <SelectItem value="paciente">Paciente</SelectItem>
+                            </SelectContent>
+                        </Select>
+                         <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+                            <DialogTrigger asChild>
+                                 <Button className="w-full sm:w-auto">
+                                    <PlusCircle className="mr-2" />
+                                    Crear Usuario
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-[425px]">
+                                <DialogHeader>
+                                    <DialogTitle>Crear Nuevo Usuario</DialogTitle>
+                                    <DialogDescription>
+                                       Para crear un usuario, es necesario hacerlo a través de una Cloud Function para mayor seguridad.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <CreateUserForm user={selectedUser ?? undefined} onSuccess={() => {
+                                    setCreateDialogOpen(false);
+                                    fetchUsers();
+                                }} />
+                            </DialogContent>
+                        </Dialog>
+                    </div>
+
                     <div className="border rounded-lg">
                         <Table>
                             <TableHeader>
@@ -241,7 +282,7 @@ function UsersManagement() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {users.map((user) => (
+                                {filteredUsers.map((user) => (
                                     <TableRow key={user.id}>
                                         <TableCell className="font-medium">{user.fullName}</TableCell>
                                         <TableCell>{user.email}</TableCell>
@@ -275,9 +316,9 @@ function UsersManagement() {
                             </TableBody>
                         </Table>
                     </div>
-                    {users.length === 0 && !loading && (
+                    {filteredUsers.length === 0 && !loading && (
                         <div className="text-center py-10 text-muted-foreground">
-                            No se encontraron usuarios.
+                            No se encontraron usuarios que coincidan con la búsqueda.
                         </div>
                     )}
                 </CardContent>
@@ -480,5 +521,3 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
     </SidebarProvider>
   );
 }
-
-    
