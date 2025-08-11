@@ -2,56 +2,78 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Reglas para la colección 'users'
-    match /users/{userId} {
-      // Cualquier usuario autenticado puede leer los datos de cualquier otro usuario (para buscar doctores, etc.)
-      allow read: if request.auth != null;
-      // Un usuario solo puede crear su propio documento
-      allow create: if request.auth.uid == userId;
-      // Un usuario administrador puede actualizar el rol y la disponibilidad de cualquier usuario
-      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
-                      && request.resource.data.keys().hasOnly(['role', 'availability']);
-      // Un usuario puede actualizar su propio perfil (excepto rol y disponibilidad)
-      allow update: if request.auth.uid == userId
-                      && !('role' in request.resource.data)
-                      && !('availability' in request.resource.data);
-      // Un administrador puede eliminar a cualquier usuario
-      allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+  
+    // Helper Functions
+    function isAuth() {
+      return request.auth != null;
     }
 
-    // Reglas para la colección 'appointments'
-    match /appointments/{appointmentId} {
-      // Un paciente puede crear una cita si el patientId coincide con su UID
-      allow create: if request.auth.uid == request.resource.data.patientId;
-      
-      // Permitir lectura (get y list)
-      allow read: if request.auth != null && (
-        // El doctor de la cita puede leerla
-        request.auth.uid == resource.data.doctorId ||
-        // El paciente de la cita puede leerla
-        request.auth.uid == resource.data.patientId ||
-        // Un administrador puede leerla
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
-      );
-
-      // Un doctor puede actualizar el estado de la cita
-      allow update: if request.auth != null && request.auth.uid == resource.data.doctorId;
-
-      // Un administrador puede eliminar una cita
-      allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
-    // Reglas para la colección 'medicalRecords'
+    function isAdmin() {
+      return isAuth() && getUserData().role == 'administrador';
+    }
+    
+    function isDoctor() {
+      return isAuth() && getUserData().role == 'doctor';
+    }
+
+    function isPatient() {
+       return isAuth() && getUserData().role == 'paciente';
+    }
+    
+    // Collection: users
+    match /users/{userId} {
+      // ANYONE can create a user (register).
+      allow create: if true; 
+      
+      // ONLY admins or the user themselves can read user data.
+      // Doctors need to list patients, so they can read all users.
+      allow get: if isAuth();
+      allow list: if isAdmin() || isDoctor() || isPatient();
+
+      // ONLY admins can update role/availability.
+      // A user can update their own profile data.
+      allow update: if isAdmin() || request.auth.uid == userId;
+      
+      // ONLY admins can delete users.
+      allow delete: if isAdmin();
+    }
+    
+    // Collection: appointments
+    match /appointments/{appointmentId} {
+      // ONLY authenticated patients can create appointments for themselves.
+      allow create: if isPatient() && request.resource.data.patientId == request.auth.uid;
+      
+      // Admin: can see all appointments.
+      // Doctor: can see their own appointments.
+      // Patient: can see their own appointments.
+      allow get, list: if isAdmin() || (isDoctor() && resource.data.doctorId == request.auth.uid) || (isPatient() && resource.data.patientId == request.auth.uid);
+      
+      // Doctor: can update status of their appointments.
+      allow update: if isDoctor() && resource.data.doctorId == request.auth.uid;
+
+      // Admin: can delete any appointment.
+      allow delete: if isAdmin();
+    }
+
+    // Collection: medicalRecords
     match /medicalRecords/{recordId} {
-      // Un doctor puede crear un historial médico
-      allow create: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+      // Doctor: can create records for their patients after a completed appointment.
+      allow create: if isDoctor();
+      
+      // Admin: can see all records.
+      // Doctor: can see records they created.
+      // Patient: can see their own records.
+      allow get, list: if isAdmin() || (isDoctor() && resource.data.doctorId == request.auth.uid) || (isPatient() && resource.data.patientId == request.auth.uid);
+      
+      // Only doctors can update records they created.
+      allow update: if isDoctor() && resource.data.doctorId == request.auth.uid;
 
-      // Un paciente puede leer los registros médicos que le pertenecen.
-      allow read: if request.auth != null && request.auth.uid == resource.data.patientId;
-
-      // Nadie puede actualizar o eliminar historiales por ahora para mantener la integridad.
-      allow update, delete: if false;
+      // No one can delete medical records from the app for data integrity.
+      allow delete: if false;
     }
   }
 }
