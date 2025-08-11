@@ -114,8 +114,11 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
       }
     };
     
-    checkAvailability();
-  }, [selectedDate, doctors, toast, form]);
+    if (selectedDate && doctors.length > 0) {
+      checkAvailability();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDate, doctors, toast]);
 
 
   async function onSubmit(data: RequestAppointmentFormValues) {
