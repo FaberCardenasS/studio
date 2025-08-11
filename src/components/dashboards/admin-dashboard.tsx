@@ -51,7 +51,7 @@ import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { collection, getDocs, doc, deleteDoc } from "firebase/firestore";
+import { collection, getDocs, doc, deleteDoc, Timestamp } from "firebase/firestore";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -356,7 +356,7 @@ function UsersManagement() {
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                        <AlertDialogTitle>¿Estás absolutely seguro?</AlertDialogTitle>
                         <AlertDialogDescription>
                             Esta acción no se puede deshacer. Esto eliminará permanentemente al usuario
                              <span className="font-semibold"> {selectedUser?.fullName}</span> de la base de datos de la aplicación.
@@ -382,36 +382,45 @@ function AppointmentsManagement() {
     const [statusFilter, setStatusFilter] = useState("todas");
     const { toast } = useToast();
 
-    // NOTE: Using mock data for demonstration purposes.
-    // In a real application, this data would be fetched from Firestore.
-    const mockAppointments: AppointmentData[] = [
-        { id: '1', patientId: 'patient1', doctorId: 'doctor1', date: new Date('2024-06-15'), time: '10:00', status: 'programada', reason: 'Consulta general' },
-        { id: '2', patientId: 'patient2', doctorId: 'doctor2', date: new Date('2024-06-15'), time: '11:30', status: 'completada', reason: 'Revisión de examen' },
-        { id: '3', patientId: 'patient3', doctorId: 'doctor1', date: new Date('2024-06-16'), time: '09:00', status: 'cancelada', reason: 'Dolor de cabeza' },
-        { id: '4', patientId: 'patient4', doctorId: 'doctor3', date: new Date('2024-06-17'), time: '14:00', status: 'programada', reason: 'Chequeo anual' },
-    ];
-
-    const mockUsers: UserData[] = [
-        { id: 'patient1', fullName: 'Ana Torres', email: 'ana@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
-        { id: 'patient2', fullName: 'Carlos Gomez', email: 'carlos@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
-        { id: 'patient3', fullName: 'Luisa Fernandez', email: 'luisa@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
-        { id: 'patient4', fullName: 'Pedro Martinez', email: 'pedro@example.com', role: 'paciente', phone: '123', city: 'A', address: 'B' },
-        { id: 'doctor1', fullName: 'Dr. Rivera', email: 'rivera@fabex.med.co', role: 'doctor', phone: '123', city: 'A', address: 'B' },
-        { id: 'doctor2', fullName: 'Dra. Castillo', email: 'castillo@fabex.med.co', role: 'doctor', phone: '123', city: 'A', address: 'B' },
-        { id: 'doctor3', fullName: 'Dr. Soto', email: 'soto@fabex.med.co', role: 'doctor', phone: '123', city: 'A', address: 'B' },
-    ];
-
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true);
-            // In a real scenario, you would fetch both appointments and users from Firestore
-            // For now, we use mock data.
-            setAppointments(mockAppointments);
-            setUsers(mockUsers);
-            setLoading(false);
+            try {
+                // Fetch both appointments and users from Firestore
+                const appointmentsCollectionRef = collection(db, "appointments");
+                const appointmentsSnapshot = await getDocs(appointmentsCollectionRef);
+                const appointmentsList = appointmentsSnapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        id: doc.id,
+                        ...data,
+                        date: (data.date as Timestamp).toDate(),
+                    } as AppointmentData;
+                });
+
+                const usersCollectionRef = collection(db, "users");
+                const usersSnapshot = await getDocs(usersCollectionRef);
+                const usersList = usersSnapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                })) as UserData[];
+
+                setAppointments(appointmentsList);
+                setUsers(usersList);
+
+            } catch (error) {
+                console.error("Error fetching data: ", error);
+                toast({
+                    title: "Error de Carga",
+                    description: "No se pudieron cargar los datos de citas. Verifica tus reglas de Firestore.",
+                    variant: "destructive",
+                });
+            } finally {
+                setLoading(false);
+            }
         };
         fetchData();
-    }, []);
+    }, [toast]);
 
     const usersMap = useMemo(() => {
         const map = new Map<string, string>();
@@ -696,5 +705,3 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
     </SidebarProvider>
   );
 }
-
-    
