@@ -73,8 +73,11 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
       form.resetField("doctorId");
 
       try {
-        const startOfDay = new Date(selectedDate.setHours(0, 0, 0, 0));
-        const endOfDay = new Date(selectedDate.setHours(23, 59, 59, 999));
+        const startOfDay = new Date(selectedDate);
+        startOfDay.setHours(0, 0, 0, 0);
+        
+        const endOfDay = new Date(selectedDate);
+        endOfDay.setHours(23, 59, 59, 999);
         
         const q = query(
           collection(db, "appointments"),
@@ -95,7 +98,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
           description: "No se pudo verificar la disponibilidad de los doctores.",
           variant: "destructive",
         });
-        setAvailableDoctors([]); // Fallback to empty list on error
+        setAvailableDoctors([]); 
       } finally {
         setIsCheckingAvailability(false);
       }
@@ -204,7 +207,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
                     mode="single"
                     selected={field.value}
                     onSelect={field.onChange}
-                    disabled={(date) => date < new Date() || date < new Date("1900-01-01")}
+                    disabled={(date) => date < new Date(new Date().setDate(new Date().getDate() - 1))}
                     initialFocus
                   />
                 </PopoverContent>
@@ -275,7 +278,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <Button type="submit" className="w-full" disabled={isLoading || !form.formState.isValid}>
           {isLoading ? "Enviando Solicitud..." : "Enviar Solicitud"}
         </Button>
       </form>
