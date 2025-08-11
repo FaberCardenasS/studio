@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Calendar as CalendarIcon, Stethoscope, MessageSquare, ClipboardList, Loader2, Clock } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { collection, addDoc, Timestamp, query, where, getDocs } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format } from "date-fns";
@@ -70,48 +70,47 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
 
   const selectedDate = form.watch("date");
 
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (!selectedDate) {
-        setAvailableDoctors([]);
-        return;
-      }
-
+  const checkAvailability = useCallback(async (date: Date) => {
       setIsCheckingAvailability(true);
       form.resetField("doctorId");
 
       try {
-        const startOfDay = new Date(selectedDate);
+        const startOfDay = new Date(date);
         startOfDay.setHours(0, 0, 0, 0);
         
-        const endOfDay = new Date(selectedDate);
+        const endOfDay = new Date(date);
         endOfDay.setHours(23, 59, 59, 999);
         
-        const q = query(
+        const appointmentsQuery = query(
           collection(db, "appointments"),
           where("date", ">=", Timestamp.fromDate(startOfDay)),
           where("date", "<=", Timestamp.fromDate(endOfDay))
         );
+        
+        const [appointmentsSnapshot] = await Promise.all([
+            getDocs(appointmentsQuery),
+        ]);
 
-        const querySnapshot = await getDocs(q);
-        // This is a simplification. A real-world scenario would check doctor's schedules,
-        // number of appointments per day, etc.
-        // For now, we assume if a doctor has ANY appointment on a day, they are busy.
-        // A better approach would be to check appointments against time slots.
-        const busyDoctorIds = new Set(querySnapshot.docs.map(doc => doc.data().doctorId));
-
+        const busyDoctorIds = new Set(appointmentsSnapshot.docs.map(doc => doc.data().doctorId));
+        
         const available = doctors.filter(doctor => !busyDoctorIds.has(doctor.id));
+
         setAvailableDoctors(available);
 
       } catch (error: any) {
         console.error("Error checking availability: ", error);
-        // This is a critical error, likely due to missing Firestore indexes.
         if (error.code === 'failed-precondition') {
              toast({
               title: "Error de Configuración de Base de Datos",
-              description: "La consulta de disponibilidad de doctores requiere un índice en Firestore que no ha sido creado. Por favor, revisa la consola de Firebase.",
+              description: "La consulta de disponibilidad requiere un índice en Firestore que no ha sido creado. Por favor, revisa la consola de Firebase.",
               variant: "destructive",
               duration: 10000,
+            });
+        } else if (error.code === 'permission-denied') {
+            toast({
+              title: "Error de Permisos",
+              description: "No tienes permisos para consultar la disponibilidad de los doctores. Contacta al administrador.",
+              variant: "destructive",
             });
         } else {
              toast({
@@ -124,13 +123,15 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
       } finally {
         setIsCheckingAvailability(false);
       }
-    };
-    
-    if (selectedDate && doctors.length > 0) {
-      checkAvailability();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate, doctors, toast]);
+    }, [doctors, toast, form]);
+
+    useEffect(() => {
+        if (selectedDate) {
+            checkAvailability(selectedDate);
+        } else {
+            setAvailableDoctors([]);
+        }
+    }, [selectedDate, checkAvailability]);
 
 
   async function onSubmit(data: RequestAppointmentFormValues) {
@@ -337,3 +338,5 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
     </Form>
   );
 }
+
+    
