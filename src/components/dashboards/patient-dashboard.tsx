@@ -74,54 +74,54 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
   const [doctors, setDoctors] = useState<DoctorData[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Fetch appointments for the current patient, ordered by date
-      const appointmentsQuery = query(
-          collection(db, "appointments"), 
-          where("patientId", "==", currentUser.uid),
-          orderBy("date", "desc")
-      );
-      const appointmentsSnapshot = await getDocs(appointmentsQuery);
-      const appointmentsList = appointmentsSnapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-          id: doc.id,
-          ...data,
-          date: (data.date as Timestamp).toDate(),
-          } as AppointmentData;
-      });
-      setAppointments(appointmentsList);
-
-      // Fetch all doctors to map names to appointments
-      const doctorsQuery = query(collection(db, "users"), where("role", "==", "doctor"));
-      const doctorsSnapshot = await getDocs(doctorsQuery);
-      const doctorsList = doctorsSnapshot.docs.map(doc => ({
-          id: doc.id,
-          fullName: doc.data().fullName
-      })) as DoctorData[];
-      setDoctors(doctorsList);
-
-    } catch (error) {
-      console.error("Error fetching patient data: ", error);
-      toast({
-        title: "Error de Carga",
-        description: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchData = async () => {
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        // Fetch appointments for the current patient, ordered by date
+        const appointmentsQuery = query(
+            collection(db, "appointments"), 
+            where("patientId", "==", currentUser.uid),
+            orderBy("date", "desc")
+        );
+        const appointmentsSnapshot = await getDocs(appointmentsQuery);
+        const appointmentsList = appointmentsSnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+            id: doc.id,
+            ...data,
+            date: (data.date as Timestamp).toDate(),
+            } as AppointmentData;
+        });
+        setAppointments(appointmentsList);
+
+        // Fetch all doctors to map names to appointments
+        const doctorsQuery = query(collection(db, "users"), where("role", "==", "doctor"));
+        const doctorsSnapshot = await getDocs(doctorsQuery);
+        const doctorsList = doctorsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            fullName: doc.data().fullName
+        })) as DoctorData[];
+        setDoctors(doctorsList);
+
+      } catch (error) {
+        console.error("Error fetching patient data: ", error);
+        toast({
+          title: "Error de Carga",
+          description: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+    
     fetchData();
   }, [toast]);
 
@@ -175,7 +175,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
         case 'overview':
             return <PatientOverview appointments={appointments} doctorsMap={doctorsMap} />;
         case 'appointments':
-            return <Appointments appointments={appointments} doctorsMap={doctorsMap} doctors={doctors} onSuccess={fetchData} />;
+            return <Appointments appointments={appointments} doctorsMap={doctorsMap} doctors={doctors} onSuccess={() => {}} />;
         case 'history':
             return <MedicalHistory />;
         case 'profile':
