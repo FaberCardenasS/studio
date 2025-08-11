@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { PlusCircle, Clock, CheckCircle } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PlusCircle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { AppointmentData, DoctorData } from "@/components/dashboards/patient-dashboard";
@@ -22,25 +20,15 @@ type AppointmentsProps = {
 
 export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: AppointmentsProps) {
   const [isRequestOpen, setRequestOpen] = useState(false);
-  const now = new Date();
   
-  const upcomingAppointments = appointments.filter(app => new Date(app.date) >= now && (app.status === 'programada'));
-  const pastAppointments = appointments.filter(app => new Date(app.date) < now || (app.status !== 'programada'));
-
-  const getStatusVariant = (status: AppointmentData['status']) => {
-    switch (status) {
-        case 'programada': return 'secondary';
-        case 'completada': return 'default';
-        case 'cancelada': return 'destructive';
-    }
-  }
+  const upcomingAppointments = appointments.filter(app => app.status === 'programada');
 
   const handleSuccess = () => {
     setRequestOpen(false);
     onSuccess();
   }
 
-  const renderAppointmentsTable = (apps: AppointmentData[], isUpcoming: boolean) => (
+  const renderAppointmentsTable = (apps: AppointmentData[]) => (
     <div className="border rounded-lg">
       <Table>
         <TableHeader>
@@ -50,7 +38,6 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
             <TableHead>Fecha</TableHead>
             <TableHead>Hora</TableHead>
             <TableHead>Motivo</TableHead>
-            { !isUpcoming && <TableHead>Estado</TableHead> }
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -61,16 +48,11 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
               <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
               <TableCell>{app.time}</TableCell>
               <TableCell className="max-w-[200px] truncate">{app.reason}</TableCell>
-              { !isUpcoming && 
-                <TableCell>
-                  <Badge variant={getStatusVariant(app.status)} className="capitalize">{app.status}</Badge>
-                </TableCell>
-              }
             </TableRow>
           )) : (
             <TableRow>
-              <TableCell colSpan={isUpcoming ? 5 : 6} className="h-24 text-center">
-                {isUpcoming ? "No tienes próximas citas." : "No tienes citas en el historial."}
+              <TableCell colSpan={5} className="h-24 text-center">
+                No tienes próximas citas programadas.
               </TableCell>
             </TableRow>
           )}
@@ -83,9 +65,9 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
     <Card>
       <CardHeader className="flex flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <CardTitle>Gestión de Citas</CardTitle>
+          <CardTitle>Mis Próximas Citas</CardTitle>
           <CardDescription>
-            Revisa tus citas, solicita nuevas y gestiona tu agenda.
+            Aquí puedes ver tus futuras citas y solicitar nuevas.
           </CardDescription>
         </div>
         <Dialog open={isRequestOpen} onOpenChange={setRequestOpen}>
@@ -107,22 +89,7 @@ export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: A
         </Dialog>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="upcoming">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="upcoming">
-              <Clock className="mr-2" /> Próximas
-            </TabsTrigger>
-            <TabsTrigger value="past">
-              <CheckCircle className="mr-2" /> Historial
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="upcoming" className="mt-4">
-            {renderAppointmentsTable(upcomingAppointments, true)}
-          </TabsContent>
-          <TabsContent value="past" className="mt-4">
-            {renderAppointmentsTable(pastAppointments, false)}
-          </TabsContent>
-        </Tabs>
+        {renderAppointmentsTable(upcomingAppointments)}
       </CardContent>
     </Card>
   );
