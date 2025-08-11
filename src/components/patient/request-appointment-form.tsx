@@ -91,13 +91,23 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
         const available = doctors.filter(doctor => !busyDoctorIds.has(doctor.id));
         setAvailableDoctors(available);
 
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error checking availability: ", error);
-        toast({
-          title: "Error de Disponibilidad",
-          description: "No se pudo verificar la disponibilidad de los doctores.",
-          variant: "destructive",
-        });
+        // This is a critical error, likely due to missing Firestore indexes.
+        if (error.code === 'failed-precondition') {
+             toast({
+              title: "Error de Configuración de Base de Datos",
+              description: "La consulta de disponibilidad de doctores requiere un índice en Firestore que no ha sido creado. Por favor, revisa la consola de Firebase.",
+              variant: "destructive",
+              duration: 10000,
+            });
+        } else {
+             toast({
+              title: "Error de Disponibilidad",
+              description: "No se pudo verificar la disponibilidad de los doctores.",
+              variant: "destructive",
+            });
+        }
         setAvailableDoctors([]); 
       } finally {
         setIsCheckingAvailability(false);
