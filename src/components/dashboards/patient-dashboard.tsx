@@ -109,12 +109,13 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       })) as DoctorData[];
       setDoctors(doctorsList);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching patient data: ", error);
       toast({
         title: "Error de Carga",
-        description: "No se pudieron cargar tus datos. Verifica que las reglas de seguridad de Firestore permitan leer la lista de doctores.",
-        variant: "destructive"
+        description: `No se pudieron cargar tus datos. Verifica que las reglas de seguridad de Firestore permitan leer la lista de doctores. ${error.message}`,
+        variant: "destructive",
+        duration: 10000,
       });
     } finally {
       setLoading(false);
