@@ -1,47 +1,32 @@
-
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Rules for the 'users' collection
+
+    // Cada usuario solo puede leer y actualizar su propio documento.
+    // La regla de `create` permite que un nuevo usuario cree su documento durante el registro.
     match /users/{userId} {
-      // Allow users to read their own data, and admins/doctors to read any user data.
-      allow read: if request.auth != null && 
-                    (request.auth.uid == userId || 
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['administrador', 'doctor']);
-
-      // Allow users to update their own data, and admins to update any user.
-      allow update: if request.auth != null &&
-                      (request.auth.uid == userId ||
-                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador');
-
-      // Allow authenticated users to create their own user document upon registration.
-      allow create: if request.auth != null && request.auth.uid == userId;
-
-      // Allow admins to delete users. The associated auth user is deleted by a Cloud Function.
-      allow delete: if request.auth != null &&
-                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
     }
 
-    // Rules for the 'appointments' collection
-    match /appointments/{appointmentId} {
-      // Allow read if the user is the patient, the assigned doctor, or an admin.
-      allow read: if request.auth != null &&
-                    (request.auth.uid == resource.data.patientId ||
-                     request.auth.uid == resource.data.doctorId ||
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador');
-      
-      // Allow patients to create their own appointments.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.patientId;
+    // Cualquier usuario autenticado puede OBTENER la lista de usuarios.
+    // Esto es CRUCIAL para que los pacientes puedan ver la lista de doctores disponibles.
+    // Asegúrate de que no haya información sensible (más allá del nombre y rol) en la colección de usuarios.
+    match /users/{document=**} {
+      allow list: if request.auth != null;
+    }
 
-      // Only admins or doctors can update appointments (e.g., confirm time, change status).
-      // Patients cannot modify appointments directly after creation.
-      allow update: if request.auth != null &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['administrador', 'doctor'];
-      
-      // Only admins can delete appointments.
-      allow delete: if request.auth != null &&
-                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+    // Reglas para la colección de citas (appointments)
+    match /appointments/{appointmentId} {
+      // Un usuario autenticado puede LEER una cita si es el paciente de esa cita.
+      allow read: if request.auth != null && request.auth.uid == resource.data.patientId;
+
+      // Un usuario autenticado puede CREAR una cita solo si el 'patientId'
+      // en el nuevo documento es su propio ID de usuario. Esto evita que los usuarios
+      // creen citas para otras personas.
+      // También se permite la lectura de la colección para verificar la disponibilidad.
+      allow list, create: if request.auth != null && request.resource.data.patientId == request.auth.uid;
     }
   }
 }
