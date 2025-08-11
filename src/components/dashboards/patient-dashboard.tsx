@@ -101,17 +101,19 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       });
       setAppointments(appointmentsList);
 
-      // Fetch all users with the role 'doctor' who are available
+      // Fetch all users with the role 'doctor'
       const doctorsQuery = query(
         collection(db, "users"), 
-        where("role", "==", "doctor"),
-        where("availability", "==", true)
+        where("role", "==", "doctor")
       );
       const doctorsSnapshot = await getDocs(doctorsQuery);
-      const doctorsList = doctorsSnapshot.docs.map(doc => ({
-        id: doc.id,
-        fullName: doc.data().fullName,
-      })) as DoctorData[];
+      // Filter for availability on the client side
+      const doctorsList = doctorsSnapshot.docs
+        .filter(doc => doc.data().availability === true)
+        .map(doc => ({
+          id: doc.id,
+          fullName: doc.data().fullName,
+        })) as DoctorData[];
       setDoctors(doctorsList);
 
     } catch (error: any) {
@@ -281,3 +283,5 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
     </SidebarProvider>
   );
 }
+
+    

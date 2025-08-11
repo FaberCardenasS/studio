@@ -81,7 +81,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
         const endOfDay = new Date(date);
         endOfDay.setHours(23, 59, 59, 999);
         
-        // Step 1: Get appointments for the selected date
+        // Get appointments for the selected date
         const appointmentsQuery = query(
           collection(db, "appointments"),
           where("date", ">=", Timestamp.fromDate(startOfDay)),
@@ -90,11 +90,16 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
         
         const appointmentsSnapshot = await getDocs(appointmentsQuery);
         
-        // Step 2: Get IDs of doctors who are busy on the selected date
-        const busyDoctorIds = new Set(appointmentsSnapshot.docs.map(doc => doc.data().doctorId));
+        // Create a map to count appointments per doctor
+        const doctorAppointmentCounts = new Map<string, number>();
+        appointmentsSnapshot.docs.forEach(doc => {
+            const doctorId = doc.data().doctorId;
+            doctorAppointmentCounts.set(doctorId, (doctorAppointmentCounts.get(doctorId) || 0) + 1);
+        });
         
-        // Step 3: Filter the initial list of available doctors (passed as props)
-        const available = doctors.filter(doctor => !busyDoctorIds.has(doctor.id));
+        // Filter the list of available doctors (passed as props)
+        // A doctor is considered unavailable if they already have 16 appointments (max slots)
+        const available = doctors.filter(doctor => (doctorAppointmentCounts.get(doctor.id) || 0) < timeSlots.length);
 
         setAvailableDoctors(available);
 
@@ -324,3 +329,5 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
     </Form>
   );
 }
+
+    
