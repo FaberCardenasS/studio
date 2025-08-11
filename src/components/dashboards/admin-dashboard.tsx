@@ -348,9 +348,9 @@ function UsersManagement() {
             <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
                 <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>
-                        <DialogTitle>Editar Usuario</DialogTitle>
+                        <DialogTitle>Editar Rol y Disponibilidad</DialogTitle>
                         <DialogDescription>
-                            Modifica la información del usuario. Haz clic en guardar cuando termines.
+                            Modifica el rol del usuario y la disponibilidad para citas.
                         </DialogDescription>
                     </DialogHeader>
                     {selectedUser && <EditUserForm user={selectedUser} onSuccess={() => {

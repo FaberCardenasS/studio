@@ -273,30 +273,34 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
   const role = form.watch("role");
 
   async function onSubmit(values: z.infer<typeof editFormSchema>) {
-    if(!user) return;
-    
+    if (!user) return;
+  
     setIsLoading(true);
     try {
-        const userDocRef = doc(db, "users", user.id);
-        const dataToUpdate = { ...values };
-        if (dataToUpdate.role !== 'doctor') {
-          delete dataToUpdate.availability;
-        }
-
-        await updateDoc(userDocRef, dataToUpdate);
-
-        toast({
-            title: "Usuario Actualizado",
-            description: "La información del usuario ha sido actualizada correctamente.",
-        });
-        onSuccess();
+      const userDocRef = doc(db, "users", user.id);
+      
+      const dataToUpdate: { role: UserData['role']; availability?: boolean } = {
+        role: values.role,
+      };
+      
+      if (values.role === 'doctor') {
+        dataToUpdate.availability = values.availability;
+      }
+  
+      await updateDoc(userDocRef, dataToUpdate);
+  
+      toast({
+        title: "Usuario Actualizado",
+        description: "El rol y/o la disponibilidad del usuario han sido actualizados.",
+      });
+      onSuccess();
     } catch (error: any) {
-        console.error("Error updating user:", error);
-        toast({
-            title: "Error de Actualización",
-            description: "Ocurrió un error al actualizar el usuario.",
-            variant: "destructive",
-        });
+      console.error("Error updating user:", error);
+      toast({
+        title: "Error de Actualización",
+        description: "Ocurrió un error al actualizar el usuario.",
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -314,7 +318,7 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
                 <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <FormControl>
-                    <Input placeholder="John Doe" className="pl-10" {...field} />
+                    <Input placeholder="John Doe" className="pl-10" {...field} disabled />
                 </FormControl>
                 </div>
                 <FormMessage />
@@ -350,10 +354,7 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
                         placeholder="1234567890"
                         className="pl-10"
                         {...field}
-                        onChange={(e) => {
-                          const { value } = e.target;
-                          field.onChange(value.replace(/\D/g, ''));
-                        }}
+                        disabled
                       />
                     </FormControl>
                   </div>
@@ -374,6 +375,7 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
                         placeholder="Tu ciudad"
                         className="pl-10"
                         {...field}
+                        disabled
                       />
                     </FormControl>
                   </div>
@@ -394,6 +396,7 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
                         placeholder="Tu dirección"
                         className="pl-10"
                         {...field}
+                        disabled
                       />
                     </FormControl>
                   </div>
