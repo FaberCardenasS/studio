@@ -283,5 +283,3 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
     </SidebarProvider>
   );
 }
-
-    
