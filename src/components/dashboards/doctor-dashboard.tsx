@@ -55,7 +55,7 @@ import {
 } from "@/components/ui/select"
 import { format, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { collection, query, where, getDocs, Timestamp, doc, updateDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, Timestamp, doc, updateDoc, addDoc } from "firebase/firestore";
 
 
 type DoctorDashboardProps = {
@@ -179,15 +179,36 @@ function DoctorAppointments({ appointments, usersMap, onUpdate }: { appointments
     const [isUpdating, setIsUpdating] = useState(false);
     const { toast } = useToast();
 
-    const updateAppointmentStatus = async (appointmentId: string, status: 'completada' | 'cancelada') => {
+    const updateAppointmentStatus = async (appointment: AppointmentData, status: 'completada' | 'cancelada') => {
         setIsUpdating(true);
         try {
-            const appointmentRef = doc(db, "appointments", appointmentId);
+            const appointmentRef = doc(db, "appointments", appointment.id);
             await updateDoc(appointmentRef, { status });
-            toast({
-                title: "Cita Actualizada",
-                description: `La cita ha sido marcada como ${status}.`
-            });
+
+            // If completed, create a medical record entry
+            if (status === 'completada') {
+                await addDoc(collection(db, "medicalRecords"), {
+                    appointmentId: appointment.id,
+                    patientId: appointment.patientId,
+                    doctorId: appointment.doctorId,
+                    date: Timestamp.fromDate(appointment.date),
+                    doctorName: usersMap.get(appointment.doctorId) || 'N/A',
+                    diagnosis: "Diagnóstico pendiente.",
+                    notes: "Notas pendientes.",
+                    prescriptionUrl: "",
+                    createdAt: Timestamp.now(),
+                });
+                toast({
+                    title: "Cita Completada",
+                    description: `La cita ha sido marcada como completada y se ha creado una entrada en el historial médico.`
+                });
+            } else {
+                 toast({
+                    title: "Cita Actualizada",
+                    description: `La cita ha sido marcada como ${status}.`
+                });
+            }
+
             onUpdate(); // Refresh data in parent component
         } catch (error) {
             console.error("Error updating appointment status: ", error);
@@ -210,7 +231,7 @@ function DoctorAppointments({ appointments, usersMap, onUpdate }: { appointments
 
     const handleConfirmCancel = () => {
         if (selectedAppointment) {
-            updateAppointmentStatus(selectedAppointment.id, 'cancelada');
+            updateAppointmentStatus(selectedAppointment, 'cancelada');
         }
     };
     
@@ -303,7 +324,7 @@ function DoctorAppointments({ appointments, usersMap, onUpdate }: { appointments
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                                                    <DropdownMenuItem onClick={() => updateAppointmentStatus(app.id, 'completada')}>
+                                                    <DropdownMenuItem onClick={() => updateAppointmentStatus(app, 'completada')}>
                                                         <CheckCircle className="mr-2 h-4 w-4" />
                                                         Marcar como Completada
                                                     </DropdownMenuItem>

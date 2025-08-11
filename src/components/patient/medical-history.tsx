@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { FileText, Download, Loader2 } from "lucide-react";
 import { Button } from "../ui/button";
@@ -14,16 +14,15 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { auth, db } from "@/lib/firebase";
-import { collection, query, where, getDocs, Timestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, Timestamp, orderBy } from "firebase/firestore";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 
-// Mock data structure - this would come from Firestore
 type MedicalRecord = {
   id: string;
   appointmentId: string;
   date: Date;
-  doctor: string;
+  doctorName: string;
   diagnosis: string;
   notes: string;
   prescriptionUrl?: string;
@@ -34,23 +33,44 @@ export function MedicalHistory() {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
-    // In a real app, you'd fetch this from Firestore based on the user's ID
-    // and probably link it to completed appointments.
-    const fetchHistory = async () => {
-      setLoading(true);
-       try {
-        // This is a placeholder for fetching real data.
-        // For now, we'll just show an empty state.
-        setRecords([]);
-       } catch (error) {
-         toast({ title: "Error", description: "No se pudo cargar el historial médico."})
-       } finally {
-        setLoading(false);
-       }
-    };
-    fetchHistory();
+  const fetchHistory = useCallback(async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      toast({ title: "Error", description: "No se pudo verificar el usuario.", variant: "destructive" });
+      setLoading(false);
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const q = query(
+        collection(db, "medicalRecords"),
+        where("patientId", "==", currentUser.uid),
+        orderBy("date", "desc")
+      );
+      
+      const querySnapshot = await getDocs(q);
+      const recordsList = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          date: (data.date as Timestamp).toDate(),
+        } as MedicalRecord
+      });
+      setRecords(recordsList);
+
+    } catch (error) {
+      console.error("Error fetching medical history: ", error);
+      toast({ title: "Error", description: "No se pudo cargar el historial médico."})
+    } finally {
+      setLoading(false);
+    }
   }, [toast]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
 
 
   if (loading) {
@@ -85,7 +105,7 @@ export function MedicalHistory() {
                 <AccordionTrigger>
                    <div className="flex items-center gap-4">
                      <span className="font-semibold">{format(record.date, "PPP", { locale: es })}</span>
-                     <Badge variant="secondary">Dr. {record.doctor}</Badge>
+                     <Badge variant="secondary">Dr. {record.doctorName}</Badge>
                    </div>
                 </AccordionTrigger>
                 <AccordionContent className="space-y-4 px-2">
