@@ -100,8 +100,9 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       });
       setAppointments(appointmentsList);
 
-      // Fetch all doctors from the public 'doctors' collection
-      const doctorsSnapshot = await getDocs(collection(db, "doctors"));
+      // Fetch all users with the role 'doctor'
+      const doctorsQuery = query(collection(db, "users"), where("role", "==", "doctor"));
+      const doctorsSnapshot = await getDocs(doctorsQuery);
       const doctorsList = doctorsSnapshot.docs.map(doc => ({
         id: doc.id,
         fullName: doc.data().fullName,
@@ -112,7 +113,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       console.error("Error fetching patient data: ", error);
       toast({
         title: "Error de Carga",
-        description: "No se pudieron cargar tus datos. Inténtalo de nuevo más tarde.",
+        description: "No se pudieron cargar tus datos. Verifica que las reglas de seguridad de Firestore permitan leer la lista de doctores.",
         variant: "destructive"
       });
     } finally {
