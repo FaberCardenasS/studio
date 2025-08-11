@@ -9,14 +9,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import type { AppointmentData } from "@/components/dashboards/patient-dashboard";
+import type { AppointmentData, DoctorData } from "@/components/dashboards/patient-dashboard";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { RequestAppointmentForm } from "@/components/patient/request-appointment-form";
 
 type AppointmentsProps = {
   appointments: AppointmentData[];
   doctorsMap: Map<string, string>;
+  doctors: DoctorData[];
+  onSuccess: () => void;
 };
 
-export function Appointments({ appointments, doctorsMap }: AppointmentsProps) {
+export function Appointments({ appointments, doctorsMap, doctors, onSuccess }: AppointmentsProps) {
+  const [isRequestOpen, setRequestOpen] = useState(false);
   const now = new Date();
   
   const upcomingAppointments = appointments.filter(app => app.date >= now && app.status === 'programada');
@@ -28,6 +33,11 @@ export function Appointments({ appointments, doctorsMap }: AppointmentsProps) {
         case 'completada': return 'default';
         case 'cancelada': return 'destructive';
     }
+  }
+
+  const handleSuccess = () => {
+    setRequestOpen(false);
+    onSuccess();
   }
 
   const renderAppointmentsTable = (apps: AppointmentData[], isUpcoming: boolean) => (
@@ -76,10 +86,23 @@ export function Appointments({ appointments, doctorsMap }: AppointmentsProps) {
             Revisa tus citas, solicita nuevas y gestiona tu agenda.
           </CardDescription>
         </div>
-        <Button className="shrink-0">
-          <PlusCircle className="mr-2" />
-          Solicitar Cita
-        </Button>
+        <Dialog open={isRequestOpen} onOpenChange={setRequestOpen}>
+          <DialogTrigger asChild>
+            <Button className="shrink-0">
+              <PlusCircle className="mr-2" />
+              Solicitar Cita
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[480px]">
+            <DialogHeader>
+              <DialogTitle>Solicitar una Nueva Cita</DialogTitle>
+              <DialogDescription>
+                Completa el formulario para enviar tu solicitud de cita. El personal administrativo confirmará la hora.
+              </DialogDescription>
+            </DialogHeader>
+            <RequestAppointmentForm doctors={doctors} onSuccess={handleSuccess} />
+          </DialogContent>
+        </Dialog>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="upcoming">
