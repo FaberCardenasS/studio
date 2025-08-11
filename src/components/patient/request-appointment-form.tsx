@@ -81,44 +81,30 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
         const endOfDay = new Date(date);
         endOfDay.setHours(23, 59, 59, 999);
         
+        // Step 1: Get appointments for the selected date
         const appointmentsQuery = query(
           collection(db, "appointments"),
           where("date", ">=", Timestamp.fromDate(startOfDay)),
           where("date", "<=", Timestamp.fromDate(endOfDay))
         );
         
-        const [appointmentsSnapshot] = await Promise.all([
-            getDocs(appointmentsQuery),
-        ]);
-
+        const appointmentsSnapshot = await getDocs(appointmentsQuery);
+        
+        // Step 2: Get IDs of doctors who are busy on the selected date
         const busyDoctorIds = new Set(appointmentsSnapshot.docs.map(doc => doc.data().doctorId));
         
+        // Step 3: Filter the initial list of available doctors (passed as props)
         const available = doctors.filter(doctor => !busyDoctorIds.has(doctor.id));
 
         setAvailableDoctors(available);
 
       } catch (error: any) {
         console.error("Error checking availability: ", error);
-        if (error.code === 'failed-precondition') {
-             toast({
-              title: "Error de Configuración de Base de Datos",
-              description: "La consulta de disponibilidad requiere un índice en Firestore que no ha sido creado. Por favor, revisa la consola de Firebase.",
-              variant: "destructive",
-              duration: 10000,
-            });
-        } else if (error.code === 'permission-denied') {
-            toast({
-              title: "Error de Permisos",
-              description: "No tienes permisos para consultar la disponibilidad de los doctores. Contacta al administrador.",
-              variant: "destructive",
-            });
-        } else {
-             toast({
-              title: "Error de Disponibilidad",
-              description: "No se pudo verificar la disponibilidad de los doctores.",
-              variant: "destructive",
-            });
-        }
+        toast({
+          title: "Error de Disponibilidad",
+          description: "No se pudo verificar la disponibilidad de los doctores. Revisa los permisos de Firestore.",
+          variant: "destructive",
+        });
         setAvailableDoctors([]); 
       } finally {
         setIsCheckingAvailability(false);
@@ -338,5 +324,3 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
     </Form>
   );
 }
-
-    

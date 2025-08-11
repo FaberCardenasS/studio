@@ -1,70 +1,50 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions to check user roles and authentication state.
+  
     function isSignedIn() {
       return request.auth != null;
     }
-
-    function getRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    
+    function isPatient() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'paciente';
     }
 
-    function isRole(role) {
-      return isSignedIn() && getRole() == role;
+    function isDoctor() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
     }
 
-    // Rules for the 'users' collection
-    match /users/{userId} {
-      // Allow any signed-in user to read user data. This is necessary for patients to see doctor names and vice-versa.
-      allow read: if isSignedIn();
-
-      // Allow a user to create their own document (e.g., during registration).
-      allow create: if isSignedIn() && request.auth.uid == userId;
-
-      // Allow a user to update their own data.
-      // Additionally, allow an administrator to update the 'role' and 'availability' fields.
-      allow update: if isSignedIn() && 
-                    (request.auth.uid == userId ||
-                     (isRole('administrador') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'availability'])));
-      
-      // Only an administrator can delete a user document.
-      allow delete: if isRole('administrador');
-    }
-
-    // Rules for the 'appointments' collection
-    match /appointments/{appointmentId} {
-      // Allow read access if the user is the patient, the doctor, or an admin.
-      // This also allows `list` queries if they include `patientId` or `doctorId`.
-      allow read: if isSignedIn() &&
-                  (resource.data.patientId == request.auth.uid ||
-                   resource.data.doctorId == request.auth.uid ||
-                   isRole('administrador'));
-
-      // Allow a patient to create an appointment for themselves.
-      allow create: if isSignedIn() && request.resource.data.patientId == request.auth.uid;
-
-      // Allow the assigned doctor to update the appointment status, or an admin to delete it.
-      allow update: if isSignedIn() && isRole('doctor') && resource.data.doctorId == request.auth.uid;
-      allow delete: if isRole('administrador');
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
     }
     
-    // Rules for the 'medicalRecords' collection
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if !isSignedIn(); // Allow user creation during registration
+      allow update: if request.auth.uid == userId // User can update their own data
+                      || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'availability'])); // Admin can update role and availability
+      allow delete: if isAdmin();
+    }
+    
+    match /appointments/{appointmentId} {
+      allow get: if isSignedIn() && (resource.data.patientId == request.auth.uid || resource.data.doctorId == request.auth.uid || isAdmin());
+      allow list: if (isPatient() && request.query.where.patientId == request.auth.uid) 
+                    || (isDoctor() && request.query.where.doctorId == request.auth.uid) 
+                    || isAdmin();
+      allow create: if isPatient() && request.resource.data.patientId == request.auth.uid;
+      allow update: if isDoctor() && request.resource.data.doctorId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+    
     match /medicalRecords/{recordId} {
-        // Allow read access if the user is the patient, the doctor, or an admin.
-        allow read: if isSignedIn() &&
-                    (resource.data.patientId == request.auth.uid || 
-                     resource.data.doctorId == request.auth.uid || 
-                     isRole('administrador'));
-      
-        // Allow the assigned doctor to create a medical record.
-        allow create: if isSignedIn() && isRole('doctor') && request.resource.data.doctorId == request.auth.uid;
-        
-        // No one should update or delete medical records from the client-side for data integrity.
-        // These actions should be handled by secure backend processes if needed.
-        allow update, delete: if false;
+      allow get: if isSignedIn() && (resource.data.patientId == request.auth.uid || resource.data.doctorId == request.auth.uid || isAdmin());
+      allow list: if (isPatient() && request.query.where.patientId == request.auth.uid)
+                    || (isDoctor() && request.query.where.doctorId == request.auth.uid)
+                    || isAdmin();
+      allow create: if isDoctor();
+      allow update, delete: if isAdmin();
     }
   }
 }
