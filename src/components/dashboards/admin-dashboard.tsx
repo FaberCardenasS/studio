@@ -390,44 +390,47 @@ function AppointmentsManagement() {
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState("todas");
     const { toast } = useToast();
+    const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [selectedAppointment, setSelectedAppointment] = useState<AppointmentData | null>(null);
+
+    const fetchAppointments = async () => {
+        setLoading(true);
+        try {
+            const appointmentsCollectionRef = collection(db, "appointments");
+            const appointmentsSnapshot = await getDocs(appointmentsCollectionRef);
+            const appointmentsList = appointmentsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    ...data,
+                    date: (data.date as Timestamp).toDate(),
+                } as AppointmentData;
+            });
+
+            const usersCollectionRef = collection(db, "users");
+            const usersSnapshot = await getDocs(usersCollectionRef);
+            const usersList = usersSnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            })) as UserData[];
+
+            setAppointments(appointmentsList);
+            setUsers(usersList);
+
+        } catch (error) {
+            console.error("Error fetching data: ", error);
+            toast({
+                title: "Error de Carga",
+                description: "No se pudieron cargar los datos de citas. Verifica tus reglas de Firestore.",
+                variant: "destructive",
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                const appointmentsCollectionRef = collection(db, "appointments");
-                const appointmentsSnapshot = await getDocs(appointmentsCollectionRef);
-                const appointmentsList = appointmentsSnapshot.docs.map(doc => {
-                    const data = doc.data();
-                    return {
-                        id: doc.id,
-                        ...data,
-                        date: (data.date as Timestamp).toDate(),
-                    } as AppointmentData;
-                });
-
-                const usersCollectionRef = collection(db, "users");
-                const usersSnapshot = await getDocs(usersCollectionRef);
-                const usersList = usersSnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                })) as UserData[];
-
-                setAppointments(appointmentsList);
-                setUsers(usersList);
-
-            } catch (error) {
-                console.error("Error fetching data: ", error);
-                toast({
-                    title: "Error de Carga",
-                    description: "No se pudieron cargar los datos de citas. Verifica tus reglas de Firestore.",
-                    variant: "destructive",
-                });
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchData();
+        fetchAppointments();
     }, [toast]);
 
     const usersMap = useMemo(() => {
@@ -457,6 +460,35 @@ function AppointmentsManagement() {
         }
     }
 
+    const handleDeleteClick = (appointment: AppointmentData) => {
+        setSelectedAppointment(appointment);
+        setDeleteDialogOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!selectedAppointment) return;
+
+        try {
+            await deleteDoc(doc(db, "appointments", selectedAppointment.id));
+            toast({
+                title: "Cita Eliminada",
+                description: `La cita ha sido eliminada permanentemente.`,
+            });
+            fetchAppointments();
+        } catch (error) {
+            console.error("Error deleting appointment: ", error);
+            toast({
+                title: "Error",
+                description: "No se pudo eliminar la cita.",
+                variant: "destructive",
+            });
+        } finally {
+            setDeleteDialogOpen(false);
+            setSelectedAppointment(null);
+        }
+    };
+
+
     if (loading) {
         return (
              <Card>
@@ -478,98 +510,117 @@ function AppointmentsManagement() {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Gestión de Citas</CardTitle>
-                <CardDescription>
-                    Supervisa, busca y filtra todas las citas médicas de la clínica.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            placeholder="Buscar por paciente o doctor..."
-                            className="pl-10"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
+        <>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Gestión de Citas</CardTitle>
+                    <CardDescription>
+                        Supervisa, busca y filtra todas las citas médicas de la clínica.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col sm:flex-row gap-4 mb-6">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Buscar por paciente o doctor..."
+                                className="pl-10"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Filtrar por estado" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="todas">Todos los estados</SelectItem>
+                                <SelectItem value="programada">Programada</SelectItem>
+                                <SelectItem value="completada">Completada</SelectItem>
+                                <SelectItem value="cancelada">Cancelada</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Button className="w-full sm:w-auto" disabled>
+                            <PlusCircle className="mr-2" />
+                            Agendar Cita
+                        </Button>
                     </div>
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger className="w-full sm:w-[180px]">
-                            <SelectValue placeholder="Filtrar por estado" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="todas">Todos los estados</SelectItem>
-                            <SelectItem value="programada">Programada</SelectItem>
-                            <SelectItem value="completada">Completada</SelectItem>
-                            <SelectItem value="cancelada">Cancelada</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <Button className="w-full sm:w-auto" disabled>
-                        <PlusCircle className="mr-2" />
-                        Agendar Cita
-                    </Button>
-                </div>
 
-                 <div className="border rounded-lg">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Paciente</TableHead>
-                                <TableHead>Doctor</TableHead>
-                                <TableHead>Tipo de Cita</TableHead>
-                                <TableHead>Fecha</TableHead>
-                                <TableHead>Hora</TableHead>
-                                <TableHead>Estado</TableHead>
-                                <TableHead className="text-right">Acciones</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filteredAppointments.map((app) => (
-                                <TableRow key={app.id}>
-                                    <TableCell className="font-medium">{usersMap.get(app.patientId) || 'N/A'}</TableCell>
-                                    <TableCell>{usersMap.get(app.doctorId) || 'N/A'}</TableCell>
-                                    <TableCell>{app.appointmentType}</TableCell>
-                                    <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
-                                    <TableCell>{app.time}</TableCell>
-                                    <TableCell>
-                                        <Badge variant={getStatusVariant(app.status)} className="capitalize">{app.status}</Badge>
-                                    </TableCell>
-                                    <TableCell className="text-right">
-                                         <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                                    <span className="sr-only">Abrir menú</span>
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                                                <DropdownMenuItem disabled>
-                                                    <Pencil className="mr-2 h-4 w-4" />
-                                                    Reprogramar
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem disabled className="text-destructive">
-                                                     <Trash2 className="mr-2 h-4 w-4" />
-                                                    Cancelar Cita
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
+                    <div className="border rounded-lg">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Paciente</TableHead>
+                                    <TableHead>Doctor</TableHead>
+                                    <TableHead>Tipo de Cita</TableHead>
+                                    <TableHead>Fecha</TableHead>
+                                    <TableHead>Hora</TableHead>
+                                    <TableHead>Estado</TableHead>
+                                    <TableHead className="text-right">Acciones</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-                 {filteredAppointments.length === 0 && !loading && (
-                    <div className="text-center py-10 text-muted-foreground">
-                        No se encontraron citas que coincidan con los filtros.
+                            </TableHeader>
+                            <TableBody>
+                                {filteredAppointments.map((app) => (
+                                    <TableRow key={app.id}>
+                                        <TableCell className="font-medium">{usersMap.get(app.patientId) || 'N/A'}</TableCell>
+                                        <TableCell>{usersMap.get(app.doctorId) || 'N/A'}</TableCell>
+                                        <TableCell>{app.appointmentType}</TableCell>
+                                        <TableCell>{format(app.date, 'PPP', { locale: es })}</TableCell>
+                                        <TableCell>{app.time}</TableCell>
+                                        <TableCell>
+                                            <Badge variant={getStatusVariant(app.status)} className="capitalize">{app.status}</Badge>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">Abrir menú</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                                    <DropdownMenuItem disabled>
+                                                        <Pencil className="mr-2 h-4 w-4" />
+                                                        Editar
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleDeleteClick(app)} className="text-destructive">
+                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        Eliminar Cita
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
                     </div>
-                )}
-            </CardContent>
-        </Card>
+                    {filteredAppointments.length === 0 && !loading && (
+                        <div className="text-center py-10 text-muted-foreground">
+                            No se encontraron citas que coincidan con los filtros.
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>¿Estás seguro de eliminar la cita?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Esta acción no se puede deshacer. La cita programada para <span className="font-semibold">{usersMap.get(selectedAppointment?.patientId || '')}</span> con el/la Dr(a). <span className="font-semibold">{usersMap.get(selectedAppointment?.doctorId || '')}</span> será eliminada permanentemente.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive hover:bg-destructive/90">
+                            Sí, eliminar cita
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
     );
 }
 
@@ -715,3 +766,5 @@ export function AdminDashboard({ user }: AdminDashboardProps) {
     </SidebarProvider>
   );
 }
+
+    
