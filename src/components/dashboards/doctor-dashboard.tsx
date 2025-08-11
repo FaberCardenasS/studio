@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/select"
 import { format, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { collection, query, where, getDocs, Timestamp } from "firebase/firestore";
 
 
 type DoctorDashboardProps = {
@@ -53,7 +54,6 @@ type DoctorDashboardProps = {
   };
 };
 
-// Mock data structures - In a real app, this would come from Firestore
 export type UserData = {
   id: string;
   fullName: string;
@@ -71,27 +71,12 @@ export type AppointmentData = {
     reason: string;
 };
 
-// Mock data for demonstration
-const mockAppointments: AppointmentData[] = [
-    { id: '1', patientId: 'patient1', doctorId: 'doctor-currentUser', date: new Date(), time: '10:00', status: 'programada', reason: 'Consulta general' },
-    { id: '2', patientId: 'patient2', doctorId: 'doctor-currentUser', date: new Date(), time: '11:30', status: 'programada', reason: 'Revisión de examen' },
-    { id: '3', patientId: 'patient3', doctorId: 'doctor-currentUser', date: new Date('2024-06-20'), time: '09:00', status: 'completada', reason: 'Dolor de cabeza' },
-    { id: '4', patientId: 'patient4', doctorId: 'doctor-currentUser', date: new Date('2024-06-21'), time: '14:00', status: 'programada', reason: 'Chequeo anual' },
-    { id: '5', patientId: 'patient5', doctorId: 'doctor-currentUser', date: new Date('2024-06-19'), time: '16:00', status: 'cancelada', reason: 'Seguimiento' },
-];
-
-const mockUsers: UserData[] = [
-    { id: 'patient1', fullName: 'Ana Torres', email: 'ana@example.com', role: 'paciente' },
-    { id: 'patient2', fullName: 'Carlos Gomez', email: 'carlos@example.com', role: 'paciente' },
-    { id: 'patient3', fullName: 'Luisa Fernandez', email: 'luisa@example.com', role: 'paciente' },
-    { id: 'patient4', fullName: 'Pedro Martinez', email: 'pedro@example.com', role: 'paciente' },
-    { id: 'patient5', fullName: 'Sofia Rodriguez', email: 'sofia@example.com', role: 'paciente' },
-];
 
 function DoctorOverview({ appointments, usersMap }: { appointments: AppointmentData[], usersMap: Map<string, string> }) {
     const todayAppointments = appointments.filter(app => isToday(app.date) && app.status === 'programada');
     const completedCount = appointments.filter(app => app.status === 'completada').length;
     const pendingCount = appointments.filter(app => app.status === 'programada').length;
+    const patientIds = new Set(appointments.map(app => app.patientId));
 
     return (
          <div>
@@ -132,7 +117,7 @@ function DoctorOverview({ appointments, usersMap }: { appointments: AppointmentD
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{mockUsers.length}</div>
+                        <div className="text-2xl font-bold">{patientIds.size}</div>
                         <p className="text-xs text-muted-foreground">Asignados a tu cargo</p>
                     </CardContent>
                 </Card>
@@ -293,17 +278,56 @@ export function DoctorDashboard({ user }: DoctorDashboardProps) {
   const { toast } = useToast();
   const [activeView, setActiveView] = useState("overview");
 
-  // In a real app, you would fetch this data from Firestore based on the logged-in doctor's ID
   const [appointments, setAppointments] = useState<AppointmentData[]>([]);
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Simulating data fetch
-    setAppointments(mockAppointments);
-    setUsers(mockUsers);
-    setLoading(false);
-  }, []);
+    const fetchDoctorData = async () => {
+        const currentUser = auth.currentUser;
+        if (!currentUser) {
+            setLoading(false);
+            return;
+        }
+
+        setLoading(true);
+        try {
+            // Fetch appointments for the current doctor
+            const appointmentsQuery = query(collection(db, "appointments"), where("doctorId", "==", currentUser.uid));
+            const appointmentsSnapshot = await getDocs(appointmentsQuery);
+            const appointmentsList = appointmentsSnapshot.docs.map(doc => {
+                 const data = doc.data();
+                 return {
+                    id: doc.id,
+                    ...data,
+                    date: (data.date as Timestamp).toDate(),
+                } as AppointmentData;
+            });
+            setAppointments(appointmentsList);
+
+            // Fetch all users to map patient names
+            const usersCollectionRef = collection(db, "users");
+            const usersSnapshot = await getDocs(usersCollectionRef);
+            const usersList = usersSnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            })) as UserData[];
+            setUsers(usersList);
+
+        } catch (error) {
+            console.error("Error fetching doctor data: ", error);
+            toast({
+                title: "Error de Carga",
+                description: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
+                variant: "destructive",
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    fetchDoctorData();
+  }, [toast]);
   
   const usersMap = useMemo(() => {
     const map = new Map<string, string>();
