@@ -1,30 +1,38 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
     // Rules for 'users' collection
     match /users/{userId} {
-      allow read: if request.auth != null; // Allow any authenticated user to read user data
-      allow create: if request.auth.uid == userId;
-      allow update: if request.auth.uid == userId;
-      allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
-    }
-    
-    // Rules for 'appointments' collection
-    match /appointments/{appointmentId} {
       allow read: if request.auth != null;
-      allow create: if request.auth.uid == request.resource.data.patientId;
-      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+      allow create: if request.resource.data.email.endsWith('@fabex.med.co') == (request.resource.data.role == 'doctor');
+      
+      // Users can update their own info, but not their role/availability.
+      allow update: if request.auth.uid == userId && !('role' in request.resource.data) && !('availability' in request.resource.data);
+      
+      // Admins can update anyone's role and availability.
+      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
+                    && request.resource.data.keys().hasAll(['role', 'availability', 'fullName', 'email']);
+
+
       allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
     }
 
+    // Rules for 'appointments' collection
+    match /appointments/{appointmentId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth.uid == request.resource.data.patientId;
+        allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+        allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+    }
+    
     // Rules for 'medicalRecords' collection
     match /medicalRecords/{recordId} {
-      allow list: if request.auth != null && request.query.get("patientId") == request.auth.uid;
-      allow get: if request.auth != null && resource.data.patientId == request.auth.uid;
+      allow list: if request.auth.uid == request.query.get("patientId");
+      allow get: if request.auth.uid == get(/databases/$(database)/documents/medicalRecords/$(recordId)).data.patientId;
       allow create: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-      // Only doctors can update medical records, for now.
-      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
     }
   }
 }
