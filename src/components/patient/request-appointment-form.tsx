@@ -1,9 +1,10 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { Calendar as CalendarIcon, Stethoscope, MessageSquare, ClipboardList, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, Stethoscope, MessageSquare, ClipboardList, Loader2, Clock } from "lucide-react";
 import { useState, useEffect } from "react";
 import { collection, addDoc, Timestamp, query, where, getDocs } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -36,6 +37,7 @@ import type { DoctorData } from "@/components/dashboards/patient-dashboard";
 const appointmentSchema = z.object({
   appointmentType: z.string({ required_error: "Debes seleccionar un tipo de cita." }),
   date: z.date({ required_error: "Debes seleccionar una fecha." }),
+  time: z.string({ required_error: "Debes seleccionar una hora." }),
   doctorId: z.string({ required_error: "Debes seleccionar un doctor." }),
   reason: z.string().min(10, { message: "El motivo debe tener al menos 10 caracteres." }),
 });
@@ -46,6 +48,12 @@ type RequestAppointmentFormProps = {
   doctors: DoctorData[];
   onSuccess: () => void;
 };
+
+const timeSlots = [
+  "08:00 AM", "08:30 AM", "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM",
+  "11:00 AM", "11:30 AM", "01:00 PM", "01:30 PM", "02:00 PM", "02:30 PM",
+  "03:00 PM", "03:30 PM", "04:00 PM", "04:30 PM"
+];
 
 export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmentFormProps) {
   const { toast } = useToast();
@@ -86,6 +94,10 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
         );
 
         const querySnapshot = await getDocs(q);
+        // This is a simplification. A real-world scenario would check doctor's schedules,
+        // number of appointments per day, etc.
+        // For now, we assume if a doctor has ANY appointment on a day, they are busy.
+        // A better approach would be to check appointments against time slots.
         const busyDoctorIds = new Set(querySnapshot.docs.map(doc => doc.data().doctorId));
 
         const available = doctors.filter(doctor => !busyDoctorIds.has(doctor.id));
@@ -135,7 +147,7 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
         doctorId: data.doctorId,
         appointmentType: data.appointmentType,
         date: Timestamp.fromDate(data.date),
-        time: "Por confirmar", 
+        time: data.time, 
         reason: data.reason,
         status: "programada",
         createdAt: Timestamp.now(),
@@ -225,6 +237,33 @@ export function RequestAppointmentForm({ doctors, onSuccess }: RequestAppointmen
                   />
                 </PopoverContent>
               </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="time"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Hora</FormLabel>
+              <div className="relative">
+                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!selectedDate}>
+                  <FormControl>
+                    <SelectTrigger className="pl-10">
+                      <SelectValue placeholder={!selectedDate ? "Selecciona una fecha primero" : "Selecciona una hora"} />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {timeSlots.map(slot => (
+                      <SelectItem key={slot} value={slot}>
+                        {slot}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <FormMessage />
             </FormItem>
           )}
