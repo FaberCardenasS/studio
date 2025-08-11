@@ -111,10 +111,15 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
 
     } catch (error) {
       console.error("Error fetching patient data: ", error);
+      toast({
+        title: "Error de Carga",
+        description: "No se pudieron cargar tus datos. Inténtalo de nuevo más tarde.",
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
   
   useEffect(() => {
     fetchData();
