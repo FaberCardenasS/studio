@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -25,16 +25,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
 import { Button } from "@/components/ui/button";
-import { LogOut, User, Calendar, Stethoscope, Settings, ChevronDown, HeartPulse } from "lucide-react";
-import { auth } from "@/lib/firebase";
+import { LogOut, User, Calendar, Stethoscope, ChevronDown, HeartPulse, LayoutDashboard } from "lucide-react";
+import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { collection, query, where, getDocs, Timestamp, orderBy } from "firebase/firestore";
+
 import { Appointments } from "@/components/patient/appointments";
 import { MedicalHistory } from "@/components/patient/medical-history";
 import { Profile } from "@/components/patient/profile";
+import { PatientOverview } from "@/components/patient/overview";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type PatientDashboardProps = {
   user: {
@@ -46,10 +49,87 @@ type PatientDashboardProps = {
   };
 };
 
+export type AppointmentData = {
+    id: string;
+    patientId: string;
+    doctorId: string;
+    date: Date;
+    time: string;
+    status: 'programada' | 'completada' | 'cancelada';
+    reason: string;
+};
+
+export type DoctorData = {
+    id: string;
+    fullName: string;
+}
+
 export function PatientDashboard({ user }: PatientDashboardProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const [activeView, setActiveView] = useState("appointments");
+  const [activeView, setActiveView] = useState("overview");
+
+  const [appointments, setAppointments] = useState<AppointmentData[]>([]);
+  const [doctors, setDoctors] = useState<DoctorData[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        // Fetch appointments for the current patient, ordered by date
+        const appointmentsQuery = query(
+            collection(db, "appointments"), 
+            where("patientId", "==", currentUser.uid),
+            orderBy("date", "desc")
+        );
+        const appointmentsSnapshot = await getDocs(appointmentsQuery);
+        const appointmentsList = appointmentsSnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+            id: doc.id,
+            ...data,
+            date: (data.date as Timestamp).toDate(),
+            } as AppointmentData;
+        });
+        setAppointments(appointmentsList);
+
+        // Fetch all doctors to map names to appointments
+        const doctorsQuery = query(collection(db, "users"), where("role", "==", "doctor"));
+        const doctorsSnapshot = await getDocs(doctorsQuery);
+        const doctorsList = doctorsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            fullName: doc.data().fullName
+        })) as DoctorData[];
+        setDoctors(doctorsList);
+
+      } catch (error) {
+        console.error("Error fetching patient data: ", error);
+        toast({
+          title: "Error de Carga",
+          description: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [toast]);
+
+  const doctorsMap = useMemo(() => {
+    const map = new Map<string, string>();
+    doctors.forEach(doc => map.set(doc.id, doc.fullName));
+    return map;
+  }, [doctors]);
+
 
   const handleLogout = async () => {
     try {
@@ -77,15 +157,40 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
   }
 
   const renderContent = () => {
+    if (loading) {
+        return (
+            <div className="space-y-6">
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-24" />
+                </div>
+                 <Skeleton className="h-64" />
+            </div>
+        )
+    }
+
     switch (activeView) {
+        case 'overview':
+            return <PatientOverview appointments={appointments} doctorsMap={doctorsMap} />;
         case 'appointments':
-            return <Appointments />;
+            return <Appointments appointments={appointments} doctorsMap={doctorsMap} />;
         case 'history':
             return <MedicalHistory />;
         case 'profile':
             return <Profile user={user} />;
         default:
-            return <Appointments />;
+            return <PatientOverview appointments={appointments} doctorsMap={doctorsMap} />;
+    }
+  }
+
+  const getPageTitle = () => {
+    switch (activeView) {
+        case 'overview': return 'Panel General';
+        case 'appointments': return 'Mis Citas';
+        case 'history': return 'Historial Médico';
+        case 'profile': return 'Mi Perfil';
+        default: return 'Panel General';
     }
   }
 
@@ -104,6 +209,12 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
                 </SidebarHeader>
                 <SidebarContent>
                     <SidebarMenu>
+                         <SidebarMenuItem>
+                             <SidebarMenuButton onClick={() => setActiveView('overview')} isActive={activeView === 'overview'}>
+                                <LayoutDashboard />
+                                Panel General
+                             </SidebarMenuButton>
+                         </SidebarMenuItem>
                          <SidebarMenuItem>
                              <SidebarMenuButton onClick={() => setActiveView('appointments')} isActive={activeView === 'appointments'}>
                                 <Calendar />
@@ -155,7 +266,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
             <SidebarInset className="flex-1 p-4 md:p-6">
                 <div className="flex items-center gap-4 mb-6">
                     <SidebarTrigger className="md:hidden"/>
-                    <h1 className="text-2xl font-semibold capitalize">{activeView === 'appointments' ? 'Mis Citas' : activeView === 'history' ? 'Historial Médico' : 'Mi Perfil' }</h1>
+                    <h1 className="text-2xl font-semibold capitalize">{getPageTitle()}</h1>
                 </div>
                  {renderContent()}
             </SidebarInset>
