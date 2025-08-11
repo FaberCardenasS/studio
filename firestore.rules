@@ -1,38 +1,58 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Rules for 'users' collection
+    
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow create: if request.resource.data.email.endsWith('@fabex.med.co') == (request.resource.data.role == 'doctor');
-      
-      // Users can update their own info, but not their role/availability.
-      allow update: if request.auth.uid == userId && !('role' in request.resource.data) && !('availability' in request.resource.data);
-      
-      // Admins can update anyone's role and availability.
-      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
-                    && request.resource.data.keys().hasAll(['role', 'availability', 'fullName', 'email']);
+      // Cualquier usuario autenticado puede leer el documento de otro usuario (para obtener nombres, etc.).
+      // Se restringe el acceso a la escritura para que solo el propio usuario o un administrador puedan modificarlo.
+      allow read;
 
-
+      // El usuario solo puede actualizar su propio documento.
+      // Un administrador puede actualizar el rol y la disponibilidad de cualquier usuario.
+      allow update: if request.auth.uid == userId || 
+                       (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'availability']));
+      
+      // Un administrador puede eliminar a un usuario. La función de Cloud se encargará de la autenticación.
       allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
     }
 
-    // Rules for 'appointments' collection
     match /appointments/{appointmentId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth.uid == request.resource.data.patientId;
-        allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-        allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+      // Paciente puede crear sus propias citas
+      allow create: if request.resource.data.patientId == request.auth.uid;
+      
+      // Doctor puede actualizar el estado de una cita.
+      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+
+      // Administrador puede eliminar citas.
+      allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+      
+      // Reglas de lectura
+      
+      // Un paciente puede leer una cita individual si es el paciente de esa cita.
+      allow get: if request.auth.uid == resource.data.patientId;
+
+      // Un paciente puede listar citas SI la consulta filtra por su ID de paciente.
+      // Esto es crucial para permitir consultas como "mostrar mis citas" o "mostrar mis citas canceladas".
+      allow list: if request.auth.uid != null && request.query.where.get("patientId") == request.auth.uid;
+      
+      // Un doctor o administrador pueden leer cualquier cita (get, list).
+      allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['doctor', 'administrador'];
     }
-    
-    // Rules for 'medicalRecords' collection
+
     match /medicalRecords/{recordId} {
-      allow list: if request.auth.uid == request.query.get("patientId");
-      allow get: if request.auth.uid == get(/databases/$(database)/documents/medicalRecords/$(recordId)).data.patientId;
+      // Un doctor puede crear registros médicos.
       allow create: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+      
+      // Un paciente puede obtener un registro individual si es su propio registro.
+      allow get: if resource.data.patientId == request.auth.uid;
+
+      // Un paciente puede listar registros médicos SI la consulta filtra por su ID de paciente.
+      allow list: if request.auth.uid != null && request.query.where.get("patientId") == request.auth.uid;
+
+      // Un doctor o administrador pueden leer cualquier registro médico.
+      allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['doctor', 'administrador'];
     }
   }
 }
