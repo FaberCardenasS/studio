@@ -2,41 +2,29 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Reglas para la colección 'users'
+    // Rules for 'users' collection
     match /users/{userId} {
-      // Permite la lectura a cualquier usuario autenticado (para listar doctores)
-      allow read: if request.auth != null;
-      // Permite la escritura (crear, actualizar) solo si el usuario es el dueño del documento
-      allow write: if request.auth.uid == userId;
-      // Permite la eliminación (delete) si el usuario es administrador
+      allow read: if request.auth != null; // Allow any authenticated user to read user data
+      allow create: if request.auth.uid == userId;
+      allow update: if request.auth.uid == userId;
       allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
     }
-
-    // Reglas para la colección 'appointments'
+    
+    // Rules for 'appointments' collection
     match /appointments/{appointmentId} {
-      // Permite la lectura a cualquier usuario autenticado (necesario para verificar disponibilidad)
       allow read: if request.auth != null;
-      // Permite la creación si el patientId de la cita es el mismo que el del usuario autenticado
       allow create: if request.auth.uid == request.resource.data.patientId;
-      // Permite la actualización si el usuario es un doctor (para marcar como completada/cancelada)
       allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-      // Permite la eliminación si el usuario es un administrador
       allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
     }
 
-    // Reglas para la colección 'medicalRecords'
+    // Rules for 'medicalRecords' collection
     match /medicalRecords/{recordId} {
-      // Un doctor puede crear registros
+      allow list: if request.auth != null && request.query.get("patientId") == request.auth.uid;
+      allow get: if request.auth != null && resource.data.patientId == request.auth.uid;
       allow create: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-      // El paciente puede leer su propio historial médico
-      allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'paciente' && get(resource.data.patientId).id == request.auth.uid;
-      // Opcional: El doctor puede leer los historiales de sus pacientes
-      // allow read: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-      // Por ahora, no se permite actualizar ni eliminar registros médicos desde la app
-      allow update, delete: if false;
+      // Only doctors can update medical records, for now.
+      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
     }
   }
 }
-
-    
