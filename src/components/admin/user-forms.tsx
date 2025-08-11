@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { User, Mail, Phone, MapPin, Home, Shield, Power } from "lucide-react";
+import { User, Mail, Home, Shield, Power } from "lucide-react";
 import { useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -44,7 +44,12 @@ const createFormSchema = z.object({
   ...commonSchema,
 });
 
-const editFormSchema = z.object(commonSchema);
+const editFormSchema = z.object({
+  fullName: z.string(),
+  email: z.string(),
+  role: z.enum(["paciente", "doctor", "administrador"]),
+  availability: z.boolean().optional(),
+});
 
 
 type UserFormsProps = {
@@ -132,70 +137,6 @@ export function CreateUserForm({ onSuccess }: UserFormsProps) {
             </FormItem>
             )}
         />
-         <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Teléfono</FormLabel>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input
-                        placeholder="1234567890"
-                        className="pl-10"
-                        {...field}
-                        onChange={(e) => {
-                          const { value } = e.target;
-                          field.onChange(value.replace(/\D/g, ''));
-                        }}
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="city"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Ciudad</FormLabel>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input
-                        placeholder="Tu ciudad"
-                        className="pl-10"
-                        {...field}
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Dirección</FormLabel>
-                  <div className="relative">
-                    <Home className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input
-                        placeholder="Tu dirección"
-                        className="pl-10"
-                        {...field}
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
         <FormField
             control={form.control}
             name="role"
@@ -262,9 +203,6 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
     defaultValues: {
       fullName: user?.fullName || "",
       email: user?.email || "",
-      phone: user?.phone || "",
-      city: user?.city || "",
-      address: user?.address || "",
       role: user?.role || "paciente",
       availability: user?.availability ?? true,
     },
@@ -341,69 +279,6 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
             </FormItem>
             )}
         />
-         <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Teléfono</FormLabel>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input
-                        placeholder="1234567890"
-                        className="pl-10"
-                        {...field}
-                        disabled
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="city"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Ciudad</FormLabel>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input
-                        placeholder="Tu ciudad"
-                        className="pl-10"
-                        {...field}
-                        disabled
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Dirección</FormLabel>
-                  <div className="relative">
-                    <Home className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input
-                        placeholder="Tu dirección"
-                        className="pl-10"
-                        {...field}
-                        disabled
-                      />
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
         <FormField
             control={form.control}
             name="role"
@@ -459,5 +334,7 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
     </Form>
   );
 }
+
+    
 
     
