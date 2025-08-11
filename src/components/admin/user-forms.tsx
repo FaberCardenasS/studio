@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
-import { User, Mail, Phone, MapPin, Home, Shield } from "lucide-react";
+import { User, Mail, Phone, MapPin, Home, Shield, Power } from "lucide-react";
 import { useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -26,7 +26,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 
 
 const commonSchema = {
@@ -36,6 +37,7 @@ const commonSchema = {
     city: z.string().min(1, { message: "La ciudad es requerida." }),
     address: z.string().min(1, { message: "La dirección es requerida." }),
     role: z.enum(["paciente", "doctor", "administrador"], { required_error: "El rol es requerido." }),
+    availability: z.boolean().optional(),
 };
 
 const createFormSchema = z.object({
@@ -63,8 +65,11 @@ export function CreateUserForm({ onSuccess }: UserFormsProps) {
       city: "",
       address: "",
       role: "paciente",
+      availability: true,
     },
   });
+
+  const role = form.watch("role");
 
   async function onSubmit(values: z.infer<typeof createFormSchema>) {
     setIsLoading(true);
@@ -216,6 +221,29 @@ export function CreateUserForm({ onSuccess }: UserFormsProps) {
                 </FormItem>
             )}
             />
+        {role === 'doctor' && (
+          <FormField
+            control={form.control}
+            name="availability"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                 <div className="space-y-0.5">
+                    <FormLabel className="flex items-center">
+                        <Power className="mr-2 h-4 w-4 text-muted-foreground" />
+                        Disponibilidad
+                    </FormLabel>
+                     <FormMessage />
+                 </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        )}
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? "Creando Usuario..." : "Crear Usuario"}
         </Button>
@@ -238,8 +266,11 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
       city: user?.city || "",
       address: user?.address || "",
       role: user?.role || "paciente",
+      availability: user?.availability ?? true,
     },
   });
+
+  const role = form.watch("role");
 
   async function onSubmit(values: z.infer<typeof editFormSchema>) {
     if(!user) return;
@@ -247,7 +278,12 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
     setIsLoading(true);
     try {
         const userDocRef = doc(db, "users", user.id);
-        await updateDoc(userDocRef, values);
+        const dataToUpdate = { ...values };
+        if (dataToUpdate.role !== 'doctor') {
+          delete dataToUpdate.availability;
+        }
+
+        await updateDoc(userDocRef, dataToUpdate);
 
         toast({
             title: "Usuario Actualizado",
@@ -390,6 +426,29 @@ export function EditUserForm({ user, onSuccess }: UserFormsProps) {
                 </FormItem>
             )}
             />
+        {role === 'doctor' && (
+          <FormField
+            control={form.control}
+            name="availability"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                <div className="space-y-0.5">
+                    <FormLabel className="flex items-center">
+                        <Power className="mr-2 h-4 w-4 text-muted-foreground" />
+                        Disponibilidad para citas
+                    </FormLabel>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-readonly
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        )}
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? "Guardando Cambios..." : "Guardar Cambios"}
         </Button>

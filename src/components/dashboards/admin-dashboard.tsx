@@ -46,7 +46,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { LogOut, Shield, LayoutDashboard, Users, Calendar, Settings, ChevronDown, PlusCircle, MoreHorizontal, Pencil, Trash2, Search } from "lucide-react";
+import { LogOut, Shield, LayoutDashboard, Users, Calendar, Settings, ChevronDown, PlusCircle, MoreHorizontal, Pencil, Trash2, Search, Power } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
@@ -81,6 +81,7 @@ export type UserData = {
   phone: string;
   city: string;
   address: string;
+  availability?: boolean;
 };
 
 export type AppointmentData = {
@@ -289,7 +290,7 @@ function UsersManagement() {
                                     <TableHead>Nombre Completo</TableHead>
                                     <TableHead>Correo Electrónico</TableHead>
                                     <TableHead>Rol</TableHead>
-                                    <TableHead>Teléfono</TableHead>
+                                    <TableHead>Disponibilidad</TableHead>
                                     <TableHead className="text-right">Acciones</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -301,7 +302,14 @@ function UsersManagement() {
                                         <TableCell>
                                             <Badge variant={getRoleVariant(user.role)} className="capitalize">{user.role}</Badge>
                                         </TableCell>
-                                        <TableCell>{user.phone}</TableCell>
+                                        <TableCell>
+                                            {user.role === 'doctor' && (
+                                                <Badge variant={user.availability ? "default" : "destructive"}>
+                                                    <Power className="mr-2 h-3 w-3" />
+                                                    {user.availability ? 'Activo' : 'Inactivo'}
+                                                </Badge>
+                                            )}
+                                        </TableCell>
                                         <TableCell className="text-right">
                                              <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>

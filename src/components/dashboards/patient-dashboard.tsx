@@ -101,8 +101,12 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       });
       setAppointments(appointmentsList);
 
-      // Fetch all users with the role 'doctor'
-      const doctorsQuery = query(collection(db, "users"), where("role", "==", "doctor"));
+      // Fetch all users with the role 'doctor' who are available
+      const doctorsQuery = query(
+        collection(db, "users"), 
+        where("role", "==", "doctor"),
+        where("availability", "==", true)
+      );
       const doctorsSnapshot = await getDocs(doctorsQuery);
       const doctorsList = doctorsSnapshot.docs.map(doc => ({
         id: doc.id,

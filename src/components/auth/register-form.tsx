@@ -75,19 +75,26 @@ export function RegisterForm() {
     try {
       const { email, password, fullName, phone, city, address } = values;
       
-      const role = email.endsWith('@fabex.med.co') ? 'doctor' : 'paciente';
+      const isDoctor = email.endsWith('@fabex.med.co');
+      const role = isDoctor ? 'doctor' : 'paciente';
       
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      await setDoc(doc(db, "users", user.uid), {
+      const userData: any = {
         fullName,
         email,
         phone,
         city,
         address,
         role,
-      });
+      };
+
+      if (isDoctor) {
+        userData.availability = true;
+      }
+
+      await setDoc(doc(db, "users", user.uid), userData);
 
       await signOut(auth);
 
