@@ -1,11 +1,13 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, FileText, User, ArrowRight, Bell, Clock } from "lucide-react";
 import type { AppointmentData } from "@/components/dashboards/patient-dashboard";
-import { format, isFuture } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type PatientOverviewProps = {
   appointments: AppointmentData[];
@@ -13,15 +15,14 @@ type PatientOverviewProps = {
 };
 
 export function PatientOverview({ appointments, doctorsMap }: PatientOverviewProps) {
-  const upcomingAppointments = appointments
-    .filter(app => isFuture(app.date) && app.status === 'programada')
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-    
-  const nextAppointment = upcomingAppointments.length > 0 ? upcomingAppointments[0] : null;
+  
+  const todayAppointments = appointments
+    .filter(app => isToday(app.date) && app.status === 'programada')
+    .sort((a, b) => a.time.localeCompare(b.time));
 
   return (
     <div className="space-y-6">
-      {nextAppointment ? (
+      {todayAppointments.length > 0 ? (
         <Card className="bg-primary/5 border-primary/20">
           <CardHeader>
             <div className="flex items-center gap-4">
@@ -29,24 +30,30 @@ export function PatientOverview({ appointments, doctorsMap }: PatientOverviewPro
                 <Bell className="h-6 w-6" />
               </div>
               <div>
-                <CardTitle>Tu Próxima Cita</CardTitle>
-                <CardDescription>Tienes una cita programada pronto. ¡No lo olvides!</CardDescription>
+                <CardTitle>Tus Citas para Hoy</CardTitle>
+                <CardDescription>Tienes {todayAppointments.length} cita(s) programada(s) para hoy. ¡No lo olvides!</CardDescription>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-b-lg bg-background p-6">
-              <div className="space-y-1">
-                <p className="text-lg font-bold text-primary">
-                    {format(nextAppointment.date, "eeee, dd 'de' MMMM", { locale: es })}
-                </p>
-                <p className="text-muted-foreground flex items-center gap-2">
-                    <Clock className="h-4 w-4" />
-                    {nextAppointment.time} con Dr. {doctorsMap.get(nextAppointment.doctorId) || 'N/A'}
-                </p>
-              </div>
-              <Button variant="outline">
-                Ver Detalles <ArrowRight className="ml-2"/>
-              </Button>
+          <CardContent className="p-0">
+             <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Hora</TableHead>
+                    <TableHead>Doctor</TableHead>
+                    <TableHead>Tipo de Cita</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {todayAppointments.map(app => (
+                    <TableRow key={app.id}>
+                      <TableCell className="font-medium">{app.time}</TableCell>
+                      <TableCell>{doctorsMap.get(app.doctorId) || 'N/A'}</TableCell>
+                      <TableCell>{app.appointmentType}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
           </CardContent>
         </Card>
       ) : (
@@ -56,7 +63,7 @@ export function PatientOverview({ appointments, doctorsMap }: PatientOverviewPro
                     <Calendar className="h-6 w-6" />
                 </div>
                 <div>
-                    <CardTitle>No tienes próximas citas</CardTitle>
+                    <CardTitle>No tienes citas programadas para hoy</CardTitle>
                     <CardDescription>¿Necesitas una consulta? Solicita una cita ahora mismo.</CardDescription>
                 </div>
             </CardHeader>
