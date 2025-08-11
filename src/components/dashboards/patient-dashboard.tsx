@@ -104,22 +104,17 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
       const doctorsQuery = query(collection(db, "users"), where("role", "==", "doctor"));
       const doctorsSnapshot = await getDocs(doctorsQuery);
       const doctorsList = doctorsSnapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data()
+        id: doc.id,
+        fullName: doc.data().fullName,
       })) as DoctorData[];
       setDoctors(doctorsList);
 
     } catch (error) {
       console.error("Error fetching patient data: ", error);
-      toast({
-        title: "Error de Carga",
-        description: "No se pudieron cargar tus datos. Inténtalo de nuevo.",
-        variant: "destructive",
-      });
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, []);
   
   useEffect(() => {
     fetchData();
