@@ -5,40 +5,53 @@ service cloud.firestore {
 
     // Reglas para la colección 'users'
     match /users/{userId} {
-      // Un usuario puede leer su propio documento.
-      allow get: if request.auth.uid == userId;
-
-      // Un administrador puede leer, escribir y borrar cualquier documento de usuario.
-      allow read, write, delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
-
-      // Un usuario puede actualizar su propio perfil, pero no cambiar su rol o disponibilidad.
+      // Cualquier usuario autenticado puede leer los datos de cualquier otro usuario (para buscar doctores, etc.)
+      allow read: if request.auth != null;
+      // Un usuario solo puede crear su propio documento
+      allow create: if request.auth.uid == userId;
+      // Un usuario administrador puede actualizar el rol y la disponibilidad de cualquier usuario
+      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
+                      && request.resource.data.keys().hasOnly(['role', 'availability']);
+      // Un usuario puede actualizar su propio perfil (excepto rol y disponibilidad)
       allow update: if request.auth.uid == userId
                       && !('role' in request.resource.data)
                       && !('availability' in request.resource.data);
-    }
-    
-    // Reglas para la colección 'appointments'
-    match /appointments/{appointmentId} {
-      // Un paciente autenticado puede crear una cita.
-      allow create: if request.auth.uid != null && request.resource.data.patientId == request.auth.uid;
-      
-      // Un paciente autenticado puede leer sus propias citas (requiere consulta filtrada).
-      allow list, get: if request.auth.uid != null && request.query.get("patientId") == request.auth.uid || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-
-      // Un doctor puede actualizar el estado de una cita.
-      allow update: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
-
-      // Un administrador puede eliminar una cita.
+      // Un administrador puede eliminar a cualquier usuario
       allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
     }
 
+    // Reglas para la colección 'appointments'
+    match /appointments/{appointmentId} {
+      // Un paciente puede crear una cita si el patientId coincide con su UID
+      allow create: if request.auth.uid == request.resource.data.patientId;
+      
+      // Permitir lectura (get y list)
+      allow read: if request.auth != null && (
+        // El doctor de la cita puede leerla
+        request.auth.uid == resource.data.doctorId ||
+        // El paciente de la cita puede leerla
+        request.auth.uid == resource.data.patientId ||
+        // Un administrador puede leerla
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador'
+      );
+
+      // Un doctor puede actualizar el estado de la cita
+      allow update: if request.auth != null && request.auth.uid == resource.data.doctorId;
+
+      // Un administrador puede eliminar una cita
+      allow delete: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrador';
+    }
+    
     // Reglas para la colección 'medicalRecords'
     match /medicalRecords/{recordId} {
-      // Un doctor puede crear un historial médico.
-      allow create: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
+      // Un doctor puede crear un historial médico
+      allow create: if request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor';
 
-      // Un paciente puede leer su propio historial médico (requiere consulta filtrada).
-      allow list, get: if request.auth.uid != null && request.query.get("patientId") == request.auth.uid;
+      // Un paciente puede leer los registros médicos que le pertenecen.
+      allow read: if request.auth != null && request.auth.uid == resource.data.patientId;
+
+      // Nadie puede actualizar o eliminar historiales por ahora para mantener la integridad.
+      allow update, delete: if false;
     }
   }
 }
