@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { LogOut, User, Calendar, Stethoscope, ChevronDown, LayoutDashboard, Search, MoreHorizontal, Pencil, Trash2, CheckCircle, XCircle, Clock } from "lucide-react";
+import { LogOut, User, Users, Calendar, Stethoscope, ChevronDown, LayoutDashboard, Search, MoreHorizontal, Pencil, Trash2, CheckCircle, XCircle, Clock } from "lucide-react";
 import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
