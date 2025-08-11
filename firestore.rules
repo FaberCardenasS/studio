@@ -3,30 +3,33 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Cada usuario solo puede leer y actualizar su propio documento.
-    // La regla de `create` permite que un nuevo usuario cree su documento durante el registro.
+    // ===== REGLAS DE USUARIOS (users) =====
+    // Un usuario puede leer o actualizar su propio documento.
+    // Un usuario puede crear su propio documento (durante el registro).
     match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null;
+      allow read, update, create: if request.auth != null && request.auth.uid == userId;
     }
-
-    // Cualquier usuario autenticado puede OBTENER la lista de usuarios.
-    // Esto es CRUCIAL para que los pacientes puedan ver la lista de doctores disponibles.
-    // Asegúrate de que no haya información sensible (más allá del nombre y rol) en la colección de usuarios.
+    
+    // Cualquier usuario autenticado puede LISTAR la colección de usuarios.
+    // Necesario para que los pacientes puedan obtener la lista de doctores.
     match /users/{document=**} {
       allow list: if request.auth != null;
     }
 
-    // Reglas para la colección de citas (appointments)
-    match /appointments/{appointmentId} {
-      // Un usuario autenticado puede LEER una cita si es el paciente de esa cita.
-      allow read: if request.auth != null && request.auth.uid == resource.data.patientId;
 
-      // Un usuario autenticado puede CREAR una cita solo si el 'patientId'
-      // en el nuevo documento es su propio ID de usuario. Esto evita que los usuarios
-      // creen citas para otras personas.
-      // También se permite la lectura de la colección para verificar la disponibilidad.
-      allow list, create: if request.auth != null && request.resource.data.patientId == request.auth.uid;
+    // ===== REGLAS DE CITAS (appointments) =====
+    // Un usuario puede LEER todas las citas.
+    // Necesario para la lógica de comprobar la disponibilidad de los doctores en una fecha.
+    match /appointments/{appointmentId} {
+      allow read: if request.auth != null;
+      
+      // Un usuario puede CREAR una cita solo si el 'patientId' es su propio ID.
+      // Esto evita que un usuario cree citas para otros.
+      allow create: if request.auth != null && request.resource.data.patientId == request.auth.uid;
+      
+      // Un usuario puede ACTUALIZAR o ELIMINAR una cita solo si es el paciente de esa cita.
+      // (Reglas para el futuro, si se añade la funcionalidad de cancelar/reprogramar)
+      allow update, delete: if request.auth != null && resource.data.patientId == request.auth.uid;
     }
   }
 }
