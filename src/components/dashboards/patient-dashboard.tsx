@@ -122,7 +122,7 @@ export function PatientDashboard({ user }: PatientDashboardProps) {
 
   useEffect(() => {
     fetchData();
-  }, [toast]);
+  }, []);
 
   const doctorsMap = useMemo(() => {
     const map = new Map<string, string>();
